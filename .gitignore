@@ -1,0 +1,13 @@
+# dados do usuario (gerados em runtime, nao versionar)
+warframeforge-user.json
+.write_test.tmp
+*.user
+# imagens geradas (baixar-imagens.ps1) - vao embarcadas no exe pelo build.ps1
+images/
+images.zip
+thumb-cache.json
+imagens-faltando.txt
+crash.log
+builds.json.gz
+WarframeBuildForge.exe
+WarframeBuildForge_Portable.zip

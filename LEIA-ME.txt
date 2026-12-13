@@ -1,0 +1,46 @@
+MIAUFRAME — Warframe Builds (portátil)
+=====================================
+
+O QUE É
+  App leve para montar/consultar builds do Warframe:
+  grade de builds COM IMAGENS -> clique abre mods (4x2 igual ao jogo), variações,
+  checklist de farm item a item, rotação de uso e sinergia.
+  v1.1: catálogo completo — todos os Warframes (base + Prime) e todas as armas
+  (208 Primárias, 161 Secundárias, 251 Melees), com fotos dos itens nos cards.
+
+COMO USAR
+  1. Abra o MiauFrame.exe (não precisa instalar; pode rodar do pendrive).
+  2. Filtre pela esquerda (categoria/tier/Steel Path) ou busque com Ctrl+F.
+     A estrela ao lado do card favorita a build. O botão "Ver em lista"
+     alterna a grade para linhas compactas (mais rápido de rolar os 744 itens).
+  3. Clique num card para abrir a build:
+     - MODS: grade de mods com polaridade, custo e efeito (mouse em cima
+       de um mod mostra onde farmar). Aura, Exilus e Arcanes abaixo.
+     - VARIAÇÕES: outras builds do mesmo item.
+     - COMO FARMAR: checklist com a fonte de cada peça — marque conforme
+       for pegando (salva sozinho).
+     - COMO USAR: rotação passo a passo.
+     - SINERGIA: com que Warframe/arma ela casa.
+  4. BOTÃO "+ Nova Build" (Ctrl+N): monte a sua — clique nos mods do
+     catálogo para preencher os slots, escreva sinergia/rotação e salve.
+     Ela fica em "Minhas builds".
+  5. EXPORTAR .TXT: salva a build completa (mods + farm) num arquivo de texto.
+
+ONDE FICAM MINHAS COISAS
+  Favoritos, checklist e suas builds ficam no arquivo
+  warframeforge-user.json ao lado do exe (é a parte "portátil"):
+  copie esse arquivo junto se trocar de pasta/PC.
+
+ATUALIZAÇÕES
+  - Botão "Dados do jogo": atualiza builds/mods/meta pela internet
+    (builds.json novo) sem trocar o programa.
+  - Botão "Novo App": atualiza o próprio exe (confere SHA256).
+  - As URLs se colam uma vez no botão de engrenagem (veja o README
+    do repositório no GitHub).
+
+CONTEÚDO DO ZIP
+  MiauFrame.exe   o programa (base de builds embutida)
+  builds.json              base de builds solta (versão mais nova vence)
+  LEIA-ME.txt              este arquivo
+
+Projeto de fã, sem vínculo com a Digital Extremes.
