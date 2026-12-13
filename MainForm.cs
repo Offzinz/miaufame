@@ -979,8 +979,14 @@ namespace WarframeBuildForge
                     p.Location = new Point(ax, y); p.Size = new Size(half, 86);
                     p.Fill = Theme.Panel; p.Border = Theme.Amber; p.Radius = 10;
                     detailContent.Controls.Add(p);
-                    RichLabel(p, "◆ " + (a != null ? a.name : b.arcanes[i]), 12, 10, half - 24, 20, 11, FontStyle.Bold, Theme.Amber);
-                    RichLabel(p, a != null ? a.effect : "", 12, 34, half - 24, 44, 9, FontStyle.Regular, Theme.Dim);
+                    Avatar arcAv = new Avatar();
+                    arcAv.Caption = Theme.Initials(a != null ? a.name : b.arcanes[i]);
+                    arcAv.AccentColor = Theme.Amber;
+                    arcAv.ModKey = a != null ? a.name : b.arcanes[i];
+                    arcAv.Size = new Size(48, 48); arcAv.Location = new Point(12, 19);
+                    p.Controls.Add(arcAv);
+                    RichLabel(p, "◆ " + (a != null ? a.name : b.arcanes[i]), 70, 10, half - 82, 20, 11, FontStyle.Bold, Theme.Amber);
+                    RichLabel(p, a != null ? a.effect : "", 70, 34, half - 82, 44, 9, FontStyle.Regular, Theme.Dim);
                     if (a != null)
                     {
                         ToolTip tip = new ToolTip();
