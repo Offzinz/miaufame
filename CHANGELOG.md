@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.3.3 — 2026-12-13
+- Fotos dos mods e arcanes na aba Mods (miniatura em cada slot, com fallback de monograma), no checklist de farm (miniatura por item) e preview com foto no construtor de builds
+- "Como usar" virou cartões de passo numerados; "Sinergia" com cards de builds parceiras mostrando a foto do item
+- Nomes de mods atualizados para os atuais do jogo (Lethal Torrent, Volcanic Edge)
+
 ## v1.3.1 — 2026-12-13
 - Limpeza de textos: removidas referências a sites de builds de terceiros do programa, da documentação e das notas de release; histórico do repositório reescrito sem essas menções
 

@@ -20,6 +20,15 @@ try {
       $imgArgs += "/resource:images.zip,WarframeBuildForge.images.zip"
     }
   }
+  # imagens de mods/arcanes (baixar-imagens-mods.ps1): recurso unico mods.zip
+  if (Test-Path ".\images-mods") {
+    $mjpgs = Get-ChildItem ".\images-mods\*.jpg" -ErrorAction SilentlyContinue
+    if ($mjpgs) {
+      if (Test-Path ".\mods.zip") { Remove-Item ".\mods.zip" }
+      Compress-Archive -Path $mjpgs.FullName -DestinationPath ".\mods.zip"
+      $imgArgs += "/resource:mods.zip,WarframeBuildForge.mods.zip"
+    }
+  }
   # base compactada (gzip) dentro do exe — menor e parse igual
   $gzIn = [IO.File]::OpenRead(".\builds.json")
   $gzOut = [IO.File]::Create(".\builds.json.gz")

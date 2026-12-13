@@ -898,7 +898,13 @@ namespace WarframeBuildForge
 
             RichLabel(p, m.name, 52, 8, w - 62, 24, 11, FontStyle.Bold, Theme.Text);
             RichLabel(p, "Custo " + m.drain + "  •  " + Theme.CategoryPt(m.category), 52, 32, w - 62, 16, 8.5f, FontStyle.Regular, Theme.Dim);
-            RichLabel(p, m.effect ?? "", 12, 56, w - 24, 44, 9, FontStyle.Regular, Theme.Dim);
+            Avatar modAv = new Avatar();
+            modAv.Caption = Theme.Initials(m.name);
+            modAv.AccentColor = Theme.PolarityColor(m.polarity);
+            modAv.ModKey = m.name;
+            modAv.Size = new Size(42, 42); modAv.Location = new Point(10, 52);
+            p.Controls.Add(modAv);
+            RichLabel(p, m.effect ?? "", 60, 54, w - 72, 44, 9, FontStyle.Regular, Theme.Dim);
 
             Label ranks = Theme.MakeLabel("■■■■■■■■■■", 7.5f, FontStyle.Regular, Theme.Accent);
             ranks.Location = new Point(12, h - 20);
@@ -1052,7 +1058,7 @@ namespace WarframeBuildForge
             return cy;
         }
 
-        void AddFarmItem(FlowLayoutPanel host, BuildDef b, string key, string title, string source, int width)
+        void AddFarmItem(FlowLayoutPanel host, BuildDef b, string key, string title, string source, int width, string imgKey, bool imgIsMod)
         {
             string fullKey = b.id + "|" + key;
             bool done = user.farmChecked != null && user.farmChecked.Contains(fullKey);
@@ -1062,12 +1068,22 @@ namespace WarframeBuildForge
             row.Margin = new Padding(0, 0, 0, 8);
             host.Controls.Add(row);
 
+            if (imgKey != null)
+            {
+                Avatar av = new Avatar();
+                av.Caption = Theme.Initials(imgKey);
+                av.AccentColor = imgIsMod ? Theme.Accent : Theme.CategoryColor(b.category);
+                if (imgIsMod) av.ModKey = imgKey; else av.ItemKey = imgKey;
+                av.Size = new Size(32, 32); av.Location = new Point(8, 10);
+                row.Controls.Add(av);
+            }
+
             CheckBox chk = new CheckBox();
             chk.Text = title;
             chk.Font = Theme.F(10.5f, FontStyle.Bold);
             chk.ForeColor = done ? Theme.Faint : Theme.Text;
             chk.BackColor = Theme.Panel;
-            chk.Location = new Point(10, 4); chk.AutoSize = true;
+            chk.Location = new Point(imgKey != null ? 46 : 10, 4); chk.AutoSize = true;
             chk.Checked = done;
             chk.CheckedChanged += delegate
             {
@@ -1081,7 +1097,8 @@ namespace WarframeBuildForge
             row.Controls.Add(chk);
 
             Label src = Theme.MakeLabel(source ?? "", 8.5f, FontStyle.Regular, Theme.Dim);
-            src.Location = new Point(38, 28); src.Size = new Size(width - 50, 18);
+            src.AutoSize = false;
+            src.Location = new Point(imgKey != null ? 74 : 38, 28); src.Size = new Size(width - (imgKey != null ? 86 : 50), 18);
             row.Controls.Add(src);
         }
 
@@ -1153,27 +1170,27 @@ namespace WarframeBuildForge
 
             int headers = 0;
             AddFarmHeader(farmList, "◆ ITEM BASE", W); headers++;
-            AddFarmItem(farmList, b, "item", "Item base: " + b.item, b.itemFarm ?? "", W);
+            AddFarmItem(farmList, b, "item", "Item base: " + b.item, b.itemFarm ?? "", W, b.item, false);
             ModDef aura = !string.IsNullOrEmpty(b.aura) ? DataStore.FindMod(db, b.aura) : null;
-            if (aura != null) AddFarmItem(farmList, b, "aura:" + b.aura, "Aura: " + aura.name, aura.farm, W);
+            if (aura != null) AddFarmItem(farmList, b, "aura:" + b.aura, "Aura: " + aura.name, aura.farm, W, aura.name, true);
             ModDef ex = !string.IsNullOrEmpty(b.exilus) ? DataStore.FindMod(db, b.exilus) : null;
-            if (ex != null) AddFarmItem(farmList, b, "exilus:" + b.exilus, "Exilus: " + ex.name, ex.farm, W);
+            if (ex != null) AddFarmItem(farmList, b, "exilus:" + b.exilus, "Exilus: " + ex.name, ex.farm, W, ex.name, true);
 
             if (b.mods != null && b.mods.Count > 0) { AddFarmHeader(farmList, "◆ MODS (" + b.mods.Count + ")", W); headers++; }
             if (b.mods != null) foreach (string mid in b.mods)
             {
                 ModDef m = DataStore.FindMod(db, mid);
-                AddFarmItem(farmList, b, "mod:" + mid, m != null ? m.name : mid, m != null ? m.farm : "—", W);
+                AddFarmItem(farmList, b, "mod:" + mid, m != null ? m.name : mid, m != null ? m.farm : "—", W, m != null ? m.name : mid, true);
             }
             if (b.arcanes != null && b.arcanes.Count > 0) { AddFarmHeader(farmList, "◆ ARCANES (" + b.arcanes.Count + ")", W); headers++; }
             if (b.arcanes != null) foreach (string aid in b.arcanes)
             {
                 ArcaneDef a = DataStore.FindArcane(db, aid);
-                AddFarmItem(farmList, b, "arc:" + aid, "Arcane: " + (a != null ? a.name : aid), a != null ? a.farm : "—", W);
+                AddFarmItem(farmList, b, "arc:" + aid, "Arcane: " + (a != null ? a.name : aid), a != null ? a.farm : "—", W, a != null ? a.name : aid, true);
             }
             if (b.forma > 0) { AddFarmHeader(farmList, "◆ FORMA (" + b.forma + ")", W); headers++; }
             for (int i = 0; i < b.forma; i++)
-                AddFarmItem(farmList, b, "forma" + i, "Forma Orokin #" + (i + 1) + " (polaridade do slot)", "Blueprint de Forma: Foundry / drop de Relíquias Prime. Instale no item polarizando o slot.", W);
+                AddFarmItem(farmList, b, "forma" + i, "Forma Orokin #" + (i + 1) + " (polaridade do slot)", "Blueprint de Forma: Foundry / drop de Relíquias Prime. Instale no item polarizando o slot.", W, null, false);
 
             UpdateFarmProgress(b);
             return y + 60 + FarmTotal(b) * 62 + headers * 42;
@@ -1181,17 +1198,39 @@ namespace WarframeBuildForge
 
         int FillHow(BuildDef b, int W, int y)
         {
-            Panel box = SectionBox(0, y, W, 20);
-            int estH = 560;
+            RichLabel(detailContent, "ROTAÇÃO PASSO A PASSO — como jogar com esta build", 0, y, W, 20, 10, FontStyle.Bold, Theme.Faint);
+            y += 30;
             string txt = string.IsNullOrWhiteSpace(b.howToUse) ? "Sem explicação cadastrada para esta build ainda.\nEdite a build (ou crie a sua) e descreva a rotação passo a passo aqui." : b.howToUse;
-            box.Height = estH;
-            RichLabel(box, "ROTAÇÃO PASSO A PASSO — como jogar com esta build", 16, 12, W - 32, 20, 10, FontStyle.Bold, Theme.Faint);
-            Label body = RichLabel(box, txt, 16, 40, W - 32, estH - 56, 11, FontStyle.Regular, Theme.Text);
-            body.Font = Theme.F(11, FontStyle.Regular);
-            // altura estimada por linhas
-            int lines = txt.Split('\n').Length;
-            box.Height = 70 + lines * 22;
-            return y + box.Height;
+            string[] steps = txt.Split(new char[] { '\n' }, StringSplitOptions.RemoveEmptyEntries);
+            int textW = Math.Max(200, W - 110);
+            int stepNum = 0;
+            foreach (string rawStep in steps)
+            {
+                string step = rawStep.Trim();
+                if (step.Length == 0) continue;
+                // remove numeração digitada "1)" / "1." para virar selo próprio
+                string body = step;
+                int sp = body.IndexOf(')');
+                if (sp > 0 && sp < 4 && char.IsDigit(body[0])) body = body.Substring(sp + 1).Trim();
+                else if (body.Length > 2 && char.IsDigit(body[0]) && body[1] == '.') body = body.Substring(2).Trim();
+                int cpl = Math.Max(30, textW / 8);
+                int lines = Math.Max(1, (body.Length + cpl - 1) / cpl);
+                int ph = 22 + lines * 20;
+                RoundPanel card = new RoundPanel();
+                card.Location = new Point(0, y); card.Size = new Size(W, ph);
+                card.Fill = Theme.Panel; card.Border = Theme.Line; card.Radius = 10;
+                detailContent.Controls.Add(card);
+                stepNum++;
+                Label badge = Theme.MakeLabel(stepNum + "", 12, FontStyle.Bold, Color.FromArgb(8, 30, 27));
+                badge.BackColor = Theme.Accent;
+                badge.TextAlign = ContentAlignment.MiddleCenter;
+                badge.AutoSize = false;
+                badge.Size = new Size(28, 28); badge.Location = new Point(14, Math.Max(8, (ph - 28) / 2));
+                card.Controls.Add(badge);
+                RichLabel(card, body, 56, 8, textW + 40, ph - 14, 11, FontStyle.Regular, Theme.Text);
+                y += ph + 10;
+            }
+            return y;
         }
 
         int FillSynergy(BuildDef b, int W, int y)
@@ -1210,21 +1249,34 @@ namespace WarframeBuildForge
                 return y + 30;
             }
             int x = 0;
+            int cardW = 320, cardH = 66;
             foreach (string pid in b.pairBuilds)
             {
                 BuildDef pb = null;
                 foreach (BuildDef x2 in allBuilds) if (x2.id == pid) pb = x2;
                 if (pb == null) continue;
-                Button btn = Theme.MakeButton("→ " + pb.item + " — " + pb.name, Theme.Panel2, Theme.Text, 9.5f);
-                btn.Size = new Size(300, 38); btn.Location = new Point(x, y);
-                btn.TextAlign = ContentAlignment.MiddleLeft;
-                BuildDef captured = pb;
-                btn.Click += delegate { PopulateDetail(captured, "overview"); detailPanel.AutoScrollPosition = new Point(0, 0); };
-                detailContent.Controls.Add(btn);
-                x += 312;
-                if (x > W - 300) { x = 0; y += 48; }
+                RoundPanel card = new RoundPanel();
+                card.Location = new Point(x, y); card.Size = new Size(cardW, cardH);
+                card.Fill = Theme.Panel2; card.Border = Theme.Line; card.Radius = 10;
+                detailContent.Controls.Add(card);
+                Avatar av = new Avatar();
+                av.Caption = Theme.Initials(pb.item);
+                av.AccentColor = Theme.CategoryColor(pb.category);
+                av.ItemKey = pb.item;
+                av.Size = new Size(46, 46); av.Location = new Point(10, 10);
+                card.Controls.Add(av);
+                RichLabel(card, pb.item, 66, 10, cardW - 140, 20, 12, FontStyle.Bold, Theme.Text);
+                RichLabel(card, pb.name, 66, 32, cardW - 130, 18, 9.5f, FontStyle.Regular, Theme.Dim);
+                Label open = Theme.MakeLabel("Abrir →", 10, FontStyle.Bold, Theme.Accent);
+                open.AutoSize = false;
+                open.TextAlign = ContentAlignment.MiddleRight;
+                open.Location = new Point(cardW - 86, 22); open.Size = new Size(74, 22);
+                card.Controls.Add(open);
+                AttachOpen(card, pb);
+                x += cardW + 12;
+                if (x > W - cardW) { x = 0; y += cardH + 12; }
             }
-            return y + 56;
+            return y + cardH + 14;
         }
 
         // ---------------- ações ----------------

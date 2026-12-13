@@ -15,6 +15,8 @@ namespace WarframeBuildForge
         DarkCombo cmbCategory, cmbTier, cmbAura, cmbExilus, cmbArc1, cmbArc2;
         NumericUpDown numForma;
         ListBox lstCatalog;
+        Avatar previewAv;
+        Label previewName;
         Panel slotsPanel;
         List<Button> slotButtons = new List<Button>();
         List<string> slots = new List<string>();
@@ -99,7 +101,7 @@ namespace WarframeBuildForge
             content.Controls.Add(txtSearchCatalog);
 
             lstCatalog = new ListBox();
-            lstCatalog.Location = new Point(rx, 444); lstCatalog.Size = new Size(rw, 210);
+            lstCatalog.Location = new Point(rx, 444); lstCatalog.Size = new Size(rw - 84, 210);
             lstCatalog.BackColor = Theme.Panel; lstCatalog.ForeColor = Theme.Text;
             lstCatalog.Font = Theme.F(9.5f, FontStyle.Regular);
             lstCatalog.IntegralHeight = false;
@@ -109,6 +111,27 @@ namespace WarframeBuildForge
                 if (m != null) AddToSlots(m.id);
             };
             content.Controls.Add(lstCatalog);
+
+            previewAv = new Avatar();
+            previewAv.Size = new Size(72, 72); previewAv.Location = new Point(rx + rw - 76, 444);
+            previewAv.Caption = "?"; previewAv.AccentColor = Theme.Accent;
+            content.Controls.Add(previewAv);
+            previewName = Theme.MakeLabel("Selecione um mod para ver a foto", 8.5f, FontStyle.Regular, Theme.Dim);
+            previewName.AutoSize = false;
+            previewName.TextAlign = ContentAlignment.TopCenter;
+            previewName.Location = new Point(rx + rw - 84, 522); previewName.Size = new Size(88, 44);
+            content.Controls.Add(previewName);
+            lstCatalog.SelectedIndexChanged += delegate
+            {
+                ModDef m = lstCatalog.SelectedItem as ModDef;
+                if (m == null) return;
+                previewAv.ItemImage = null;
+                previewAv.ModKey = m.name;
+                previewAv.Caption = Theme.Initials(m.name);
+                previewAv.AccentColor = Theme.PolarityColor(m.polarity);
+                previewAv.Invalidate();
+                previewName.Text = m.name;
+            };
             RefreshCatalog();
 
             // botões fixos no rodapé (fora da rolagem)

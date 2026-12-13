@@ -5,6 +5,9 @@ warframeforge-user.json
 # imagens geradas (baixar-imagens.ps1) - vao embarcadas no exe pelo build.ps1
 images/
 images.zip
+images-mods/
+mods.zip
+imagens-mods-faltando.txt
 thumb-cache.json
 imagens-faltando.txt
 crash.log

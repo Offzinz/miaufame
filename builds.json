@@ -501,7 +501,7 @@
                  },
                  {
                      "id":  "lethal_torment",
-                     "name":  "Lethal Torment",
+                     "name":  "Lethal Torrent",
                      "polarity":  "V",
                      "drain":  7,
                      "category":  "Secondary",
@@ -636,7 +636,7 @@
                  },
                  {
                      "id":  "volcanic_blaze",
-                     "name":  "Volcanic Blaze",
+                     "name":  "Volcanic Edge",
                      "polarity":  "V",
                      "drain":  7,
                      "category":  "Melee",

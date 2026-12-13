@@ -202,9 +202,11 @@ namespace WarframeBuildForge
         public Color AccentColor = Theme.Accent;
         public Image ItemImage = null;
         public string ItemKey = null;
+        public string ModKey = null;
         public Avatar() { DoubleBuffered = true; Width = 52; Height = 52; }
         protected override void OnPaint(PaintEventArgs e)
         {
+            if (ItemImage == null && ModKey != null) ItemImage = DataStore.GetModImage(ModKey);
             if (ItemImage == null && ItemKey != null) ItemImage = DataStore.GetItemImage(ItemKey);
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;

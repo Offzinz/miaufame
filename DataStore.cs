@@ -12,7 +12,7 @@ namespace WarframeBuildForge
 {
     public static class DataStore
     {
-        public const string CurrentVersion = "1.3.2";
+        public const string CurrentVersion = "1.3.3";
         public const string DefaultUpdateUrl = "https://raw.githubusercontent.com/Offzinz/miaufame/main/manifest.json";
         public const string DefaultDataUrl = "https://raw.githubusercontent.com/Offzinz/miaufame/main/builds.json";
 
@@ -518,6 +518,68 @@ namespace WarframeBuildForge
             }
             catch { img = null; }
             imageCache[slug] = img;
+            return img;
+        }
+
+        // ---------- imagens de mods/arcanes (mods.zip embarcado + pasta images-mods/) ----------
+        static System.IO.Compression.ZipArchive modZipArchive;
+        static Dictionary<string, System.IO.Compression.ZipArchiveEntry> modZipEntries;
+        static readonly object modZipLock = new object();
+        static Dictionary<string, System.Drawing.Image> modImageCache = new Dictionary<string, System.Drawing.Image>(StringComparer.OrdinalIgnoreCase);
+
+        static void EnsureModZip()
+        {
+            if (modZipEntries != null) return;
+            modZipEntries = new Dictionary<string, System.IO.Compression.ZipArchiveEntry>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                Assembly asm = Assembly.GetExecutingAssembly();
+                string resName = null;
+                foreach (string name in asm.GetManifestResourceNames())
+                    if (name.EndsWith("mods.zip", StringComparison.OrdinalIgnoreCase)) { resName = name; break; }
+                if (resName == null) return;
+                Stream s = asm.GetManifestResourceStream(resName);
+                modZipArchive = new System.IO.Compression.ZipArchive(s, System.IO.Compression.ZipArchiveMode.Read);
+                foreach (System.IO.Compression.ZipArchiveEntry entry in modZipArchive.Entries)
+                {
+                    string key = Path.GetFileNameWithoutExtension(entry.FullName);
+                    modZipEntries[key] = entry;
+                }
+            }
+            catch { modZipEntries = new Dictionary<string, System.IO.Compression.ZipArchiveEntry>(StringComparer.OrdinalIgnoreCase); }
+        }
+
+        public static System.Drawing.Image GetModImage(string modName)
+        {
+            string slug = Slugify(modName);
+            if (slug == "") return null;
+            if (modImageCache.ContainsKey(slug)) return modImageCache[slug];
+            System.Drawing.Image img = null;
+            try
+            {
+                string extPath = Path.Combine(ExeDir, "images-mods", slug + ".jpg");
+                if (File.Exists(extPath))
+                {
+                    using (System.Drawing.Image tmp = System.Drawing.Image.FromFile(extPath))
+                        img = new System.Drawing.Bitmap(tmp);
+                }
+                else
+                {
+                    lock (modZipLock)
+                    {
+                        EnsureModZip();
+                        System.IO.Compression.ZipArchiveEntry entry;
+                        if (modZipEntries != null && modZipEntries.TryGetValue(slug, out entry) && entry != null)
+                        {
+                            using (Stream es = entry.Open())
+                            using (System.Drawing.Image tmp = System.Drawing.Image.FromStream(es))
+                                img = new System.Drawing.Bitmap(tmp);
+                        }
+                    }
+                }
+            }
+            catch { img = null; }
+            modImageCache[slug] = img;
             return img;
         }
 
