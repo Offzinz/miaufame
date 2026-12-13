@@ -75,6 +75,13 @@ namespace WarframeBuildForge
         public List<BuildDef> myBuilds { get; set; }
         public string updateUrl { get; set; }
         public string dataUrl { get; set; }
+        public bool listView { get; set; }
+        public string tierFilter { get; set; }
+        public bool steelOn { get; set; }
+        public int sortMode { get; set; }
+        public int windowW { get; set; }
+        public int windowH { get; set; }
+        public bool windowMaximized { get; set; }
         public UserData()
         {
             favorites = new List<string>();
@@ -82,6 +89,13 @@ namespace WarframeBuildForge
             myBuilds = new List<BuildDef>();
             updateUrl = "";
             dataUrl = "";
+            listView = false;
+            tierFilter = "";
+            steelOn = false;
+            sortMode = 0;
+            windowW = 0;
+            windowH = 0;
+            windowMaximized = false;
         }
     }
 

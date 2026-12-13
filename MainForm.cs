@@ -32,7 +32,9 @@ namespace WarframeBuildForge
         Panel sideDivider;
         readonly string[] sortLabels = new string[] { "Ordenar: Tier", "Ordenar: Nome", "Ordenar: Menos Forma", "Ordenar: Mais Forma" };
         // grade
-        Panel contentArea, gridHost;
+        Panel contentArea, gridHost, gridViewport;
+        VScrollBar gridScroll;
+        int gridScrollY = 0;
         Panel topPanel, sidePanel;
         int lastGridCols = 0;
         bool formShown = false;
@@ -71,6 +73,12 @@ namespace WarframeBuildForge
             string source;
             db = DataStore.LoadDatabase(out source);
             user = DataStore.LoadUser();
+            listView = user.listView;
+            tierFilter = user.tierFilter ?? "";
+            steelOn = user.steelOn;
+            sortMode = Math.Max(0, Math.Min(3, user.sortMode));
+            if (user.windowW >= 1020 && user.windowH >= 620) { Width = user.windowW; Height = user.windowH; }
+            if (user.windowMaximized) WindowState = FormWindowState.Maximized;
             RebuildAllBuilds();
             ApplyFavorites();
 
@@ -241,7 +249,7 @@ namespace WarframeBuildForge
                 Chip ch = new Chip();
                 ch.TextVal = tierNames[t];
                 ch.Tag = tierVals[t];
-                ch.Selected = (t == 0);
+                ch.Selected = (tierVals[t] == (tierFilter ?? ""));
                 ch.Size = new Size(t == 0 ? 58 : 36, 28);
                 ch.Margin = new Padding(0, 0, 6, 6);
                 string tv = tierVals[t];
@@ -250,6 +258,7 @@ namespace WarframeBuildForge
                     tierFilter = tv;
                     foreach (Chip c2 in tierChips) { c2.Selected = (string)c2.Tag == tv; c2.Invalidate(); }
                     RefreshGrid();
+                    SavePrefs();
                 };
                 tierFlow.Controls.Add(ch);
                 tierChips.Add(ch);
@@ -258,14 +267,15 @@ namespace WarframeBuildForge
 
             chipSteel = new Chip();
             chipSteel.TextVal = "Steel Path / Incarnon";
+            chipSteel.Selected = steelOn;
             chipSteel.Size = new Size(190, 30); chipSteel.Location = new Point(16, y);
-            chipSteel.Click += delegate { steelOn = !steelOn; chipSteel.Selected = steelOn; chipSteel.Invalidate(); RefreshGrid(); };
+            chipSteel.Click += delegate { steelOn = !steelOn; chipSteel.Selected = steelOn; chipSteel.Invalidate(); RefreshGrid(); SavePrefs(); };
             side.Controls.Add(chipSteel);
             y += 38;
 
             chipSort = new Chip();
             chipSort.Size = new Size(190, 30); chipSort.Location = new Point(16, y);
-            chipSort.Click += delegate { sortMode = (sortMode + 1) % sortLabels.Length; UpdateSortChip(); RefreshGrid(); };
+            chipSort.Click += delegate { sortMode = (sortMode + 1) % sortLabels.Length; UpdateSortChip(); RefreshGrid(); SavePrefs(); };
             side.Controls.Add(chipSort);
             UpdateSortChip();
             y += 46;
@@ -277,7 +287,9 @@ namespace WarframeBuildForge
                 listView = !listView;
                 btnViewMode.Text = listView ? "▦ Ver em grade" : "☰ Ver em lista";
                 RefreshGrid();
+                SavePrefs();
             };
+            if (listView) btnViewMode.Text = "▦ Ver em grade";
             side.Controls.Add(btnViewMode); y += 48;
 
             lblDbInfo = Theme.MakeLabel("", 8.5f, FontStyle.Regular, Theme.Faint);
@@ -307,13 +319,25 @@ namespace WarframeBuildForge
             gridHost.Dock = DockStyle.Fill; gridHost.BackColor = Theme.Bg;
             contentArea.Controls.Add(gridHost);
 
+            gridViewport = new Panel();
+            gridViewport.Dock = DockStyle.Fill;
+            gridViewport.BackColor = Theme.Bg;
+            gridHost.Controls.Add(gridViewport);
+
             grid = new FlowGrid();
-            grid.Dock = DockStyle.Fill;
             grid.BackColor = Theme.Bg;
-            grid.AutoScroll = true;
+            grid.AutoScroll = false;
             grid.Padding = new Padding(14);
             grid.WrapContents = true;
-            gridHost.Controls.Add(grid);
+            grid.Location = new Point(0, 0);
+            gridViewport.Controls.Add(grid);
+
+            gridScroll = new VScrollBar();
+            gridScroll.Dock = DockStyle.Right;
+            gridScroll.Width = 14;
+            gridScroll.BackColor = Theme.Panel;
+            gridScroll.OnScrollTo = delegate(int yy) { ScrollGridTo(yy); };
+            gridHost.Controls.Add(gridScroll);
 
             lblGridCount = Theme.MakeLabel("", 9, FontStyle.Regular, Theme.Dim);
             lblGridCount.Dock = DockStyle.Bottom;
@@ -322,11 +346,15 @@ namespace WarframeBuildForge
             gridHost.Controls.Add(lblGridCount);
             lblGridCount.BringToFront();
 
-            grid.Resize += delegate
+            gridViewport.MouseWheel += delegate(object s, MouseEventArgs e) { ScrollGridBy(-e.Delta / 120 * 56); };
+            grid.MouseWheel += delegate(object s, MouseEventArgs e) { ScrollGridBy(-e.Delta / 120 * 56); };
+            gridScroll.MouseWheel += delegate(object s, MouseEventArgs e) { ScrollGridBy(-e.Delta / 120 * 56); };
+
+            gridViewport.Resize += delegate
             {
+                grid.Width = gridViewport.ClientSize.Width;
+                UpdateVScroll();
                 if (!formShown || grid.ClientSize.Width < 400) return;
-                // só reconstrói quando o número de colunas muda; adia p/ depois do resize
-                // (criar milhares de handles durante WM_WINDOWPOSCHANGED falha)
                 int availR = Math.Max(300, grid.ClientSize.Width - grid.Padding.Horizontal - 24);
                 int colsR = Math.Max(1, availR / 298);
                 if (colsR != lastGridCols && !gridRefreshPending)
@@ -336,6 +364,46 @@ namespace WarframeBuildForge
                 }
             };
         }
+
+        int GridContentHeight()
+        {
+            int max = 0;
+            foreach (Control c in grid.Controls)
+            {
+                int b = c.Location.Y + c.Height + c.Margin.Bottom;
+                if (b > max) max = b;
+            }
+            return max + grid.Padding.Bottom;
+        }
+
+        void UpdateVScroll()
+        {
+            if (grid == null || gridViewport == null || gridScroll == null) return;
+            int contentH = Math.Max(gridViewport.ClientSize.Height, GridContentHeight());
+            grid.Height = contentH;
+            int maxS = Math.Max(0, contentH - gridViewport.ClientSize.Height);
+            if (gridScrollY > maxS) gridScrollY = maxS;
+            grid.Location = new Point(0, -gridScrollY);
+            gridScroll.ViewH = gridViewport.ClientSize.Height;
+            gridScroll.ContentH = contentH;
+            gridScroll.Pos = gridScrollY;
+            gridScroll.Invalidate();
+        }
+
+        void ScrollGridTo(int yy)
+        {
+            if (grid == null || gridViewport == null) return;
+            int maxS = Math.Max(0, grid.Height - gridViewport.ClientSize.Height);
+            gridScrollY = Math.Max(0, Math.Min(maxS, yy));
+            grid.Location = new Point(0, -gridScrollY);
+            if (gridScroll != null)
+            {
+                gridScroll.Pos = gridScrollY;
+                gridScroll.Invalidate();
+            }
+        }
+
+        void ScrollGridBy(int dy) { ScrollGridTo(gridScrollY + dy); }
 
         void BuildDetail()
         {
@@ -480,6 +548,34 @@ namespace WarframeBuildForge
             chipSort.Invalidate();
         }
 
+        void SavePrefs()
+        {
+            if (user == null) return;
+            user.listView = listView;
+            user.tierFilter = tierFilter ?? "";
+            user.steelOn = steelOn;
+            user.sortMode = sortMode;
+            if (WindowState == FormWindowState.Maximized)
+            {
+                user.windowMaximized = true;
+                user.windowW = RestoreBounds.Width;
+                user.windowH = RestoreBounds.Height;
+            }
+            else if (WindowState == FormWindowState.Normal)
+            {
+                user.windowMaximized = false;
+                user.windowW = Width;
+                user.windowH = Height;
+            }
+            DataStore.SaveUser(user);
+        }
+
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            SavePrefs();
+            base.OnFormClosing(e);
+        }
+
         void UpdateCatCounts()
         {
             Dictionary<string, int> counts = new Dictionary<string, int>();
@@ -504,7 +600,7 @@ namespace WarframeBuildForge
         {
             if (grid == null) return;
             // preserva rolagem
-            int scroll = grid.VerticalScroll.Value;
+            int scroll = gridScrollY;
             grid.SuspendLayout();
             ClearAndDispose(grid);
 
@@ -532,7 +628,7 @@ namespace WarframeBuildForge
 
             grid.ResumeLayout();
             UpdateGridStatus(list.Count);
-            try { grid.VerticalScroll.Value = scroll; } catch { }
+            try { UpdateVScroll(); ScrollGridTo(scroll); } catch { }
             UpdateCatCounts();
             RefreshCatButtons();
         }
@@ -598,6 +694,7 @@ namespace WarframeBuildForge
             gridShown = next;
             if (list.Count > gridShown) grid.Controls.Add(MakeLoadMorePanel(GridAvail(), list.Count));
             grid.ResumeLayout();
+            UpdateVScroll();
             UpdateGridStatus(list.Count);
         }
 
@@ -758,8 +855,10 @@ namespace WarframeBuildForge
             {
                 if (c is Button) continue;
                 c.Click += delegate { OpenBuild(b); };
+                c.MouseWheel += delegate(object s, MouseEventArgs e) { ScrollGridBy(-e.Delta / 120 * 56); };
             }
             root.Click += delegate { OpenBuild(b); };
+            root.MouseWheel += delegate(object s, MouseEventArgs e) { ScrollGridBy(-e.Delta / 120 * 56); };
             root.MouseEnter += delegate { ((RoundPanel)root).Fill = Theme.Panel2; };
             root.MouseLeave += delegate { ((RoundPanel)root).Fill = Theme.Panel; };
         }

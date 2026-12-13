@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.6.0 — 2026-12-13
+- Preferências lembradas entre aberturas: modo lista/grade, filtro de tier, Steel Path/Incarnon, ordenação e tamanho/maximização da janela
+- Construtor com calculadora de custo (some os drenos de mods+Aura+Exilus, mostra limite 30/60 com Forma e avisa quando estoura)
+- Scrollbar da grade customizada (trilho/polegar arredondados, arrastável) com viewport próprio — rolagem mais leve
+
 ## v1.5.0 — 2026-12-13
 - Redesign harmonizado: filtros como caixas selecionáveis (chips de Tier, Steel Path/Incarnon e ordenação), categorias da lateral em itens arredondados com bolinha de cor e contador em pill, abas do detalhe em pills, cards com cantos mais suaves, checkbox arredondado no farm e selos circulares nos passos
 - Limpeza de interface: botão único "Atualizar" (menu com dados do jogo / nova versão), exportar virou ícone com tooltip, removido o botão duplicado de criar build da lateral e a caixa técnica de informações (resumo discreto com detalhes no tooltip)

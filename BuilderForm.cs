@@ -17,6 +17,7 @@ namespace WarframeBuildForge
         ListBox lstCatalog;
         Avatar previewAv;
         Label previewName;
+        Label lblCapacity;
         Panel slotsPanel;
         List<Button> slotButtons = new List<Button>();
         List<string> slots = new List<string>();
@@ -85,6 +86,11 @@ namespace WarframeBuildForge
             int rw = 560;
             Label lh = Theme.MakeLabel("SLOTS DE MODS (8) — clique num slot para remover", 10, FontStyle.Bold, Theme.Accent);
             lh.Location = new Point(rx, 96); content.Controls.Add(lh);
+            lblCapacity = Theme.MakeLabel("", 9.5f, FontStyle.Bold, Theme.Accent);
+            lblCapacity.AutoSize = false;
+            lblCapacity.TextAlign = ContentAlignment.MiddleRight;
+            lblCapacity.Location = new Point(rx + 340, 97); lblCapacity.Size = new Size(rw - 340, 20);
+            content.Controls.Add(lblCapacity);
 
             slotsPanel = new Panel();
             slotsPanel.Location = new Point(rx, 122); slotsPanel.Size = new Size(rw, 252);
@@ -285,6 +291,33 @@ namespace WarframeBuildForge
                     b.FlatAppearance.BorderColor = Theme.PolarityColor(pol);
                 }
             }
+            UpdateCapacity();
+        }
+
+        void UpdateCapacity()
+        {
+            if (lblCapacity == null) return;
+            int total = 0;
+            foreach (string id in slots)
+            {
+                if (string.IsNullOrEmpty(id)) continue;
+                ModDef m = DataStore.FindMod(db, id);
+                if (m != null) total += m.drain;
+            }
+            string auraId = ComboId(cmbAura, false);
+            string exilusId = ComboId(cmbExilus, false);
+            ModDef am = !string.IsNullOrEmpty(auraId) ? DataStore.FindMod(db, auraId) : null;
+            if (am != null) total += am.drain;
+            ModDef em = !string.IsNullOrEmpty(exilusId) ? DataStore.FindMod(db, exilusId) : null;
+            if (em != null) total += em.drain;
+            int formaN = numForma != null ? (int)numForma.Value : 0;
+            string txt = "Custo: " + total + "/30";
+            Color col = Theme.Accent;
+            if (total > 60) { txt += " — acima do limite mesmo com Forma!"; col = Theme.Danger; }
+            else if (total > 30 && formaN > 0) { txt += " (com Forma nas polaridades certas)"; col = Theme.Amber; }
+            else if (total > 30) { txt += " — precisa de Forma!"; col = Theme.Amber; }
+            lblCapacity.Text = txt;
+            lblCapacity.ForeColor = col;
         }
 
         static string Shorten(string s, int n)
@@ -412,6 +445,9 @@ namespace WarframeBuildForge
         {
             base.OnLoad(e);
             if (cmbCategory != null) cmbCategory.SelectedIndexChanged += delegate { RefreshCatalog(); };
+            if (cmbAura != null) cmbAura.SelectedIndexChanged += delegate { UpdateCapacity(); };
+            if (cmbExilus != null) cmbExilus.SelectedIndexChanged += delegate { UpdateCapacity(); };
+            if (numForma != null) numForma.ValueChanged += delegate { UpdateCapacity(); };
         }
     }
 }

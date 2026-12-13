@@ -210,6 +210,79 @@ namespace WarframeBuildForge
         public FlowGrid() { DoubleBuffered = true; }
     }
 
+    // Barra de rolagem vertical customizada (trilho pill + polegar arredondado, arrastável)
+    public class VScrollBar : Control
+    {
+        public int ViewH = 0;
+        public int ContentH = 0;
+        public int Pos = 0;
+        public Action<int> OnScrollTo;
+        bool dragging = false;
+        int dragOff = 0;
+        public VScrollBar()
+        {
+            DoubleBuffered = true;
+            Cursor = Cursors.Hand;
+        }
+        int MaxScroll() { return Math.Max(0, ContentH - ViewH); }
+        int ThumbH()
+        {
+            if (MaxScroll() <= 0 || ContentH <= 0) return Math.Max(10, Height - 8);
+            int h = (int)(Height * (float)ViewH / ContentH);
+            return Math.Max(28, Math.Min(Height - 8, h));
+        }
+        int ThumbY(int th)
+        {
+            int max = MaxScroll();
+            if (max <= 0) return 4;
+            return 4 + (int)((Height - th - 8) * (float)Pos / max);
+        }
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            base.OnMouseDown(e);
+            int th = ThumbH();
+            int ty = ThumbY(th);
+            if (e.Y >= ty && e.Y <= ty + th)
+            {
+                dragging = true;
+                dragOff = e.Y - ty;
+            }
+            else if (OnScrollTo != null)
+            {
+                int max = MaxScroll();
+                float r = Height > 0 ? (float)e.Y / Height : 0f;
+                OnScrollTo((int)(r * max));
+            }
+        }
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            base.OnMouseMove(e);
+            if (dragging && OnScrollTo != null)
+            {
+                int max = MaxScroll();
+                float r = Height > 0 ? (float)(e.Y - dragOff) / Height : 0f;
+                OnScrollTo((int)(r * max));
+            }
+        }
+        protected override void OnMouseUp(MouseEventArgs e)
+        {
+            base.OnMouseUp(e);
+            dragging = false;
+        }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            int tw = Math.Max(4, Width - 8);
+            Rectangle track = new Rectangle(4, 4, tw, Math.Max(10, Height - 8));
+            Theme.FillRounded(g, track, tw / 2, Theme.Panel2);
+            int th = ThumbH();
+            int ty = ThumbY(th);
+            Rectangle thumb = new Rectangle(4, ty, tw, th);
+            Theme.FillRounded(g, thumb, tw / 2, dragging ? Theme.Accent : Theme.AccentDark);
+        }
+    }
+
     // Item de menu lateral: arredondado, com bolinha de cor, nome e contador em pill.
     public class MenuItem : Control
     {
