@@ -266,6 +266,43 @@ function TierStats([string]$tier,[string]$cat){
 }
 function TierForma([string]$tier){ switch($tier){ "S"{4} "A"{3} "B"{3} default{2} } }
 
+# ---------- mescla itens novos do catalogo WFCD (auto-atualizacao de conteudo) ----------
+# Se o download falhar (offline), seguem apenas as listas embutidas acima.
+try {
+    $wfcdTmp = Join-Path $env:TEMP "wbf_wfcd_gen"
+    New-Item -ItemType Directory -Force $wfcdTmp | Out-Null
+    $excludeGeneric = @("PvP Weapon Comparison","Primary Weapon","Secondary Weapon","Melee Weapon","Rifle","Shotgun","Pistol","Bow","Arm-Cannon","Speargun","Dual Shotguns","Shotgun Sidearm","Thrown","Tome","Secondary Kinship","Primary Mods","Pistol Mods","Zaw","Gunblade","Glaive (Weapon Type)","Weapon Mods","Mods","Ekwana Ii Jai","Ekwana Ii Ruhang","Ekwana Jai","Ekwana Jai Ii","Ekwana Ruhang","Ekwana Ruhang Ii","Jai","Jai Ii","Jayap","Korb","Kroostra","Kwath","Laka","Peye","Plague Akwin","Plague Bokwin","Ruhang","Ruhang Ii","Seekalla","Shtung","Vargeet Ii Jai","Vargeet Ii Ruhang","Vargeet Jai","Vargeet Jai Ii","Vargeet Ruhang","Vargeet Ruhang Ii")
+    $excludeFrames = @("Bonewidow","Voidrig","Helminth","Orion & Sirius")
+    foreach ($pair in @(@("Primary","primaryList"), @("Secondary","secondaryList"), @("Melee","meleeList"))) {
+        $file = Join-Path $wfcdTmp "$($pair[0]).json"
+        & curl.exe -s -o $file "https://raw.githubusercontent.com/WFCD/warframe-items/master/data/json/$($pair[0]).json"
+        if (Test-Path $file) {
+            $names = (Get-Content $file -Raw -Encoding UTF8 | ConvertFrom-Json) | ForEach-Object { $_.name } | Where-Object { $_ -and $excludeGeneric -notcontains $_ }
+            $current = (Get-Variable $pair[1] -ValueOnly)
+            Set-Variable $pair[1] (@($current) + @($names) | Select-Object -Unique)
+        }
+    }
+    $wfFile = Join-Path $wfcdTmp "Warframes.json"
+    & curl.exe -s -o $wfFile "https://raw.githubusercontent.com/WFCD/warframe-items/master/data/json/Warframes.json"
+    if (Test-Path $wfFile) {
+        $wfNew = @()
+        $knownFrames = @($frameRows | ForEach-Object { ($_ -split "\|", 6)[0].Trim() })
+        foreach ($wf in ((Get-Content $wfFile -Raw -Encoding UTF8 | ConvertFrom-Json) | ForEach-Object { $_.name })) {
+            if (-not $wf) { continue }
+            if ($excludeFrames -contains $wf) { continue }
+            if ($wf -match " Prime$" -and $knownFrames -contains ($wf -replace " Prime$","")) {
+                $primeFrames = @($primeFrames) + @($wf -replace " Prime$","") | Select-Object -Unique
+                continue
+            }
+            if ($wf -match " Prime$") { continue }
+            if ($knownFrames -notcontains $wf -and $wf -notmatch "/|Main") {
+                $wfNew += "$wf|caster|B|Confira no Codex do jogo (a tela do item mostra onde farmar).|Warframe novo adicionado automaticamente pelo bot de atualizacao de dados (catalogo WFCD). Monte e ajuste conforme o kit dele.|1) Teste as habilidades na ordem 1-4 e identifique o papel principal. / 2) Use o template de caster como ponto de partida e troque os mods conforme a sinergia. / 3) Publique sua versao em + Nova Build."
+            }
+        }
+        if ($wfNew.Count -gt 0) { $frameRows += $wfNew; Write-Host "Warframes novos via WFCD: $($wfNew -join ', ')" }
+    }
+} catch { Write-Host "Aviso: mescla WFCD falhou ($($_.Exception.Message)); usando listas embutidas." }
+
 # ---------- montagem final ----------
 $base = Get-Content ".\builds.json" -Raw -Encoding UTF8 | ConvertFrom-Json
 $mods = @($base.mods)
