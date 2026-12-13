@@ -74,4 +74,21 @@ jobs:
           git add manifest.json
           git commit -m "chore: manifest/dados v$ver"
           git push
-          gh release create "v$ver" .\MiauFrame.exe .\builds.json --title "MiauFrame v$ver" --notes "Atualizacao automatica de dados (catalogo WFCD): itens/builds novos entram por aqui. Exe portatil, sem instalacao."
+          $secLines = New-Object System.Collections.Generic.List[string]
+          $inSec = $false
+          foreach ($line in (Get-Content .\CHANGELOG.md -Encoding UTF8)) {
+              if ($line -match "^## v$([regex]::Escape($ver))(\s|$)") { $inSec = $true; continue }
+              if ($inSec -and $line -match "^## ") { break }
+              if ($inSec) { $secLines.Add($line) }
+          }
+          $notesBody = New-Object System.Collections.Generic.List[string]
+          $notesBody.Add("## MiauFrame v$ver"); $notesBody.Add("")
+          $notesBody.Add("- Atualizacao automatica de dados (catalogo WFCD): itens/builds novos detectados e adicionados; builds.json e exe regerados pelo bot semanal.")
+          $notesBody.Add("- Bump automatico de versao (patch) com build validado no runner.")
+          if ($secLines.Count -gt 0) { foreach ($l in $secLines) { $notesBody.Add($l) } }
+          $notesBody.Add(""); $notesBody.Add("---")
+          $notesBody.Add("**Download:** MiauFrame.exe (portatil, sem instalacao) + builds.json")
+          $notesBody.Add("**Atualizacao automatica:** dentro do app, botao Atualizar (dados do jogo / nova versao).")
+          $notesFile = Join-Path $env:TEMP "miaufame-notes-$ver.md"
+          [IO.File]::WriteAllLines($notesFile, $notesBody, (New-Object Text.UTF8Encoding $false))
+          gh release create "v$ver" .\MiauFrame.exe .\builds.json --title "MiauFrame v$ver" --notes-file $notesFile

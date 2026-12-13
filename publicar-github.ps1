@@ -84,12 +84,31 @@ $oldPref = $ErrorActionPreference; $ErrorActionPreference = "Continue"
 gh release view $tag --repo $repoFull 2>$null | Out-Null
 $releaseExists = ($LASTEXITCODE -eq 0)
 $ErrorActionPreference = $oldPref
+# Notas da release: secao do CHANGELOG desta versao (fallback generico)
+$secLines = New-Object System.Collections.Generic.List[string]
+$inSec = $false
+foreach ($line in (Get-Content .\CHANGELOG.md -Encoding UTF8)) {
+    if ($line -match "^## v$([regex]::Escape($ver))(\s|$)") { $inSec = $true; continue }
+    if ($inSec -and $line -match "^## ") { break }
+    if ($inSec) { $secLines.Add($line) }
+}
+$notesBody = New-Object System.Collections.Generic.List[string]
+$notesBody.Add("## MiauFrame $tag"); $notesBody.Add("")
+if ($secLines.Count -gt 0) { foreach ($l in $secLines) { $notesBody.Add($l) } }
+else { $notesBody.Add("Grade de builds para Warframe: mods, variacoes, farm e como usar. Exe portatil, sem instalacao. O builds.json desta release atualiza o meta sem trocar o exe.") }
+$notesBody.Add(""); $notesBody.Add("---")
+$notesBody.Add("**Download:** MiauFrame.exe (portatil, sem instalacao) + builds.json")
+$notesBody.Add("**Atualizacao automatica:** dentro do app, botao Atualizar (dados do jogo / nova versao).")
+$notesFile = Join-Path $env:TEMP "miaufame-notes-$ver.md"
+[IO.File]::WriteAllLines($notesFile, $notesBody, (New-Object Text.UTF8Encoding $false))
+
 if (-not $releaseExists) {
     Write-Host "Criando Release $tag ..."
-    gh release create $tag ".\MiauFrame.exe" ".\builds.json" --repo $repoFull --target $branch --title "MiauFrame $tag" --notes "Grade de builds para Warframe: mods, variacoes, farm e como usar. Exe portatil, sem instalacao. O builds.json desta release atualiza o meta sem trocar o exe." | Out-Null
+    gh release create $tag ".\MiauFrame.exe" ".\builds.json" --repo $repoFull --target $branch --title "MiauFrame $tag" --notes-file $notesFile | Out-Null
 } else {
     Write-Host "Release $tag ja existe; enviando os arquivos novos..."
     gh release upload $tag ".\MiauFrame.exe" ".\builds.json" --repo $repoFull --clobber | Out-Null
+    gh release edit $tag --repo $repoFull --notes-file $notesFile | Out-Null
 }
 
 # Manifest de auto-update
