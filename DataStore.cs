@@ -12,7 +12,7 @@ namespace WarframeBuildForge
 {
     public static class DataStore
     {
-        public const string CurrentVersion = "1.4.0";
+        public const string CurrentVersion = "1.5.0";
         public const string DefaultUpdateUrl = "https://raw.githubusercontent.com/Offzinz/miaufame/main/manifest.json";
         public const string DefaultDataUrl = "https://raw.githubusercontent.com/Offzinz/miaufame/main/builds.json";
 

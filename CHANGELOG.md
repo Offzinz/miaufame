@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.5.0 — 2026-12-13
+- Redesign harmonizado: filtros como caixas selecionáveis (chips de Tier, Steel Path/Incarnon e ordenação), categorias da lateral em itens arredondados com bolinha de cor e contador em pill, abas do detalhe em pills, cards com cantos mais suaves, checkbox arredondado no farm e selos circulares nos passos
+- Limpeza de interface: botão único "Atualizar" (menu com dados do jogo / nova versão), exportar virou ícone com tooltip, removido o botão duplicado de criar build da lateral e a caixa técnica de informações (resumo discreto com detalhes no tooltip)
+
 ## v1.4.0 — 2026-12-13
 - Otimizações de fluidez sem perder recursos: busca com índice pré-computado + debounce, imagens pré-escaladas em cache nos avatares, preenchimento via Region nos painéis, grade com double-buffering e tooltip único compartilhado
 - Nova seção **Rivens — prioridade** na aba Mods: stats ranqueadas do melhor ao menos importante (com explicação simples e a negativa ideal) para todas as armas; armas exaltadas mostram aviso de que não equipam rivens

@@ -23,10 +23,14 @@ namespace WarframeBuildForge
         Action layoutTop;
         Label lblDbInfo;
         // lateral
-        Dictionary<string, Button> catButtons = new Dictionary<string, Button>();
-        Dictionary<string, Label> catCounts = new Dictionary<string, Label>();
-        DarkCombo cmbTier, cmbSort;
-        CheckBox chkSteel;
+        Dictionary<string, MenuItem> catButtons = new Dictionary<string, MenuItem>();
+        List<Chip> tierChips = new List<Chip>();
+        string tierFilter = "";
+        bool steelOn = false;
+        int sortMode = 0;
+        Chip chipSteel, chipSort;
+        Panel sideDivider;
+        readonly string[] sortLabels = new string[] { "Ordenar: Tier", "Ordenar: Nome", "Ordenar: Menos Forma", "Ordenar: Mais Forma" };
         // grade
         Panel contentArea, gridHost;
         Panel topPanel, sidePanel;
@@ -48,7 +52,7 @@ namespace WarframeBuildForge
         // detalhe
         Panel detailPanel, detailContent;
         Panel secOverview, secMods, secVariations, secFarm, secHow, secSynergy;
-        Dictionary<string, Button> tabButtons = new Dictionary<string, Button>();
+        Dictionary<string, Chip> tabButtons = new Dictionary<string, Chip>();
         Label lblFarmProgress;
         Panel farmProgressFill;
         FlowLayoutPanel farmList;
@@ -75,7 +79,7 @@ namespace WarframeBuildForge
             BuildGrid();
             BuildDetail();
 
-            lblDbInfo.Text = "Base v" + (db.version ?? "?") + " • " + source + "\n" + (db.gameNote ?? "");
+            SetDbInfo("Base v" + (db.version ?? "?"), "Base v" + (db.version ?? "?") + " • " + source + "\n" + (db.gameNote ?? ""));
             Resize += delegate { LayoutMain(); };
             LayoutMain();
             // a grade (744 cards) é montada no OnLoad, com os tamanhos já finais
@@ -97,6 +101,7 @@ namespace WarframeBuildForge
             int w = ClientSize.Width, h = ClientSize.Height;
             if (topPanel != null) topPanel.SetBounds(0, 0, w, 64);
             if (sidePanel != null) sidePanel.SetBounds(0, 64, 222, Math.Max(0, h - 64));
+            if (sideDivider != null) sideDivider.SetBounds(222, 64, 1, Math.Max(0, h - 64));
             if (contentArea != null) contentArea.SetBounds(222, 64, Math.Max(0, w - 222), Math.Max(0, h - 64));
         }
 
@@ -128,9 +133,11 @@ namespace WarframeBuildForge
             txtSearch.TextChanged += delegate { searchTimer.Stop(); searchTimer.Start(); };
             // o TextBox ignora Size nesta configuração (largura preferida do texto);
             // quem controla a largura é o painel host, com o TextBox em Dock=Fill.
-            Panel searchHost = new Panel();
+            RoundPanel searchHost = new RoundPanel();
             searchHost.Location = new Point(385, 17); searchHost.Size = new Size(300, 30);
-            searchHost.BackColor = Theme.Panel2;
+            searchHost.Fill = Theme.Panel2; searchHost.Border = Theme.Line; searchHost.Radius = 15;
+            searchHost.Padding = new Padding(4, 2, 4, 2);
+            txtSearch.BorderStyle = BorderStyle.None;
             txtSearch.Dock = DockStyle.Fill;
             searchHost.Controls.Add(txtSearch);
             top.Controls.Add(searchHost);
@@ -140,15 +147,24 @@ namespace WarframeBuildForge
             btnNew.Click += delegate { OpenBuilder(null); };
             top.Controls.Add(btnNew);
 
-            Button btnData = Theme.MakeButton("⟳ Dados do jogo", Theme.Panel3, Theme.Amber, 9f);
-            btnData.Size = new Size(122, 34); btnData.Location = new Point(832, 15);
-            btnData.Click += delegate { DownloadData(true); };
-            top.Controls.Add(btnData);
-
-            Button btnApp = Theme.MakeButton("⬆ Novo App", Theme.Panel3, Theme.Text, 9f);
-            btnApp.Size = new Size(104, 34); btnApp.Location = new Point(962, 15);
-            btnApp.Click += delegate { CheckAppUpdate(true); };
-            top.Controls.Add(btnApp);
+            Button btnUpdate = Theme.MakeButton("⟳ Atualizar", Theme.Panel3, Theme.Amber, 9.5f);
+            btnUpdate.Size = new Size(130, 34); btnUpdate.Location = new Point(832, 15);
+            btnUpdate.Click += delegate
+            {
+                ContextMenuStrip menu = new ContextMenuStrip();
+                menu.BackColor = Theme.Panel2;
+                menu.ForeColor = Theme.Text;
+                ToolStripMenuItem i1 = new ToolStripMenuItem("⟳ Dados do jogo (builds e meta)");
+                i1.BackColor = Theme.Panel2; i1.ForeColor = Theme.Text;
+                i1.Click += delegate { DownloadData(true); };
+                menu.Items.Add(i1);
+                ToolStripMenuItem i2 = new ToolStripMenuItem("⬆ Novo App (versão do programa)");
+                i2.BackColor = Theme.Panel2; i2.ForeColor = Theme.Text;
+                i2.Click += delegate { CheckAppUpdate(true); };
+                menu.Items.Add(i2);
+                menu.Show(btnUpdate, new Point(0, btnUpdate.Height));
+            };
+            top.Controls.Add(btnUpdate);
 
             Button btnCfg = Theme.MakeButton("⚙", Theme.Panel3, Theme.Text, 12f);
             btnCfg.Size = new Size(38, 34); btnCfg.Location = new Point(1074, 15);
@@ -159,16 +175,19 @@ namespace WarframeBuildForge
             btnHelp.Size = new Size(112, 34); btnHelp.Location = new Point(1120, 15);
             btnHelp.Click += delegate { OpenHelp(); };
             top.Controls.Add(btnHelp);
+            sharedTip.SetToolTip(btnUpdate, "Atualizar dados do jogo ou versão do app");
+            sharedTip.SetToolTip(btnCfg, "Configurações (URLs de atualização)");
+            sharedTip.SetToolTip(btnHelp, "Como usar o MiauFrame");
+            sharedTip.SetToolTip(btnNew, "Criar minha própria build (Ctrl+N)");
 
             layoutTop = delegate
             {
                 int w = top.ClientSize.Width;
                 btnHelp.Location = new Point(w - 126, 15);
                 btnCfg.Location = new Point(w - 172, 15);
-                btnApp.Location = new Point(w - 284, 15);
-                btnData.Location = new Point(w - 414, 15);
-                btnNew.Location = new Point(w - 540, 15);
-                int sw = Math.Max(160, (w - 540) - 385 - 12);
+                btnUpdate.Location = new Point(w - 310, 15);
+                btnNew.Location = new Point(w - 436, 15);
+                int sw = Math.Max(160, (w - 436) - 385 - 12);
                 txtSearch.AutoSize = false;
                 searchHost.Size = new Size(sw, 30);
             };
@@ -181,6 +200,9 @@ namespace WarframeBuildForge
             sidePanel = side;
             side.Width = 222; side.BackColor = Theme.Panel;
             Controls.Add(side);
+            sideDivider = new Panel();
+            sideDivider.BackColor = Theme.Line;
+            Controls.Add(sideDivider);
 
             int y = 14;
             Label h = Theme.MakeLabel("CATEGORIAS", 9, FontStyle.Bold, Theme.Faint);
@@ -188,50 +210,65 @@ namespace WarframeBuildForge
 
             string[] cats = new string[] { "All", "Warframe", "Primary", "Secondary", "Melee", "Fav", "Mine" };
             string[] names = new string[] { "Todas as builds", "Warframes", "Primárias", "Secundárias", "Melee", "★ Favoritas", "❖ Minhas builds" };
+            Color[] dots = new Color[] { Theme.Accent, Theme.CategoryColor("Warframe"), Theme.CategoryColor("Primary"), Theme.CategoryColor("Secondary"), Theme.CategoryColor("Melee"), Theme.Amber, Theme.Danger };
             for (int i = 0; i < cats.Length; i++)
             {
                 string cat = cats[i];
-                Button b = Theme.MakeButton("  " + names[i], Theme.Panel2, Theme.Text, 9.5f);
-                b.TextAlign = ContentAlignment.MiddleLeft;
-                b.Size = new Size(190, 34); b.Location = new Point(16, y);
-                b.Click += delegate(object s, EventArgs e) { selectedCat = cat; RefreshCatButtons(); RefreshGrid(); };
-                side.Controls.Add(b);
-                catButtons[cat] = b;
-
-                Label cnt = Theme.MakeLabel("", 8.5f, FontStyle.Bold, Theme.Dim);
-                cnt.AutoSize = false;
-                cnt.TextAlign = ContentAlignment.MiddleRight;
-                cnt.Location = new Point(158, y + 9); cnt.Size = new Size(40, 18); side.Controls.Add(cnt);
-                cnt.BringToFront();
-                catCounts[cat] = cnt;
-                y += 40;
+                MenuItem mi = new MenuItem();
+                mi.TextVal = names[i];
+                mi.DotColor = dots[i];
+                mi.Size = new Size(198, 36); mi.Location = new Point(12, y);
+                mi.Click += delegate(object s, EventArgs e) { selectedCat = cat; RefreshCatButtons(); RefreshGrid(); };
+                side.Controls.Add(mi);
+                catButtons[cat] = mi;
+                y += 42;
             }
 
-            y += 8;
+            y += 10;
             Label hf = Theme.MakeLabel("FILTROS", 9, FontStyle.Bold, Theme.Faint);
-            hf.Location = new Point(16, y); side.Controls.Add(hf); y += 26;
+            hf.Location = new Point(16, y); side.Controls.Add(hf); y += 24;
 
-            cmbTier = MakeCombo(side, new Point(16, y), 190, new string[] { "Tier: todos", "Tier S", "Tier A", "Tier B", "Tier C" });
-            cmbTier.SelectedIndexChanged += delegate { RefreshGrid(); };
-            y += 40;
+            Label lt = Theme.MakeLabel("TIER", 8.5f, FontStyle.Bold, Theme.Faint);
+            lt.Location = new Point(16, y); side.Controls.Add(lt); y += 20;
+            FlowLayoutPanel tierFlow = new FlowLayoutPanel();
+            tierFlow.Location = new Point(16, y); tierFlow.Size = new Size(190, 68);
+            tierFlow.WrapContents = true; tierFlow.BackColor = Theme.Panel; tierFlow.Padding = new Padding(0);
+            side.Controls.Add(tierFlow);
+            string[] tierVals = new string[] { "", "S", "A", "B", "C" };
+            string[] tierNames = new string[] { "Todos", "S", "A", "B", "C" };
+            for (int t = 0; t < tierVals.Length; t++)
+            {
+                Chip ch = new Chip();
+                ch.TextVal = tierNames[t];
+                ch.Tag = tierVals[t];
+                ch.Selected = (t == 0);
+                ch.Size = new Size(t == 0 ? 58 : 36, 28);
+                ch.Margin = new Padding(0, 0, 6, 6);
+                string tv = tierVals[t];
+                ch.Click += delegate
+                {
+                    tierFilter = tv;
+                    foreach (Chip c2 in tierChips) { c2.Selected = (string)c2.Tag == tv; c2.Invalidate(); }
+                    RefreshGrid();
+                };
+                tierFlow.Controls.Add(ch);
+                tierChips.Add(ch);
+            }
+            y += 72;
 
-            chkSteel = new CheckBox();
-            chkSteel.Text = "Só Steel Path / Incarnon";
-            chkSteel.ForeColor = Theme.Text; chkSteel.BackColor = Theme.Panel;
-            chkSteel.Font = Theme.F(9.5f, FontStyle.Regular);
-            chkSteel.Location = new Point(16, y); chkSteel.AutoSize = true;
-            chkSteel.CheckedChanged += delegate { RefreshGrid(); };
-            side.Controls.Add(chkSteel);
-            y += 30;
+            chipSteel = new Chip();
+            chipSteel.TextVal = "Steel Path / Incarnon";
+            chipSteel.Size = new Size(190, 30); chipSteel.Location = new Point(16, y);
+            chipSteel.Click += delegate { steelOn = !steelOn; chipSteel.Selected = steelOn; chipSteel.Invalidate(); RefreshGrid(); };
+            side.Controls.Add(chipSteel);
+            y += 38;
 
-            cmbSort = MakeCombo(side, new Point(16, y), 190, new string[] { "Ordenar: Tier", "Ordenar: Nome", "Ordenar: Menos Forma", "Ordenar: Mais Forma" });
-            cmbSort.SelectedIndexChanged += delegate { RefreshGrid(); };
+            chipSort = new Chip();
+            chipSort.Size = new Size(190, 30); chipSort.Location = new Point(16, y);
+            chipSort.Click += delegate { sortMode = (sortMode + 1) % sortLabels.Length; UpdateSortChip(); RefreshGrid(); };
+            side.Controls.Add(chipSort);
+            UpdateSortChip();
             y += 46;
-
-            Button btnAdd = Theme.MakeButton("+ Criar minha build", Theme.AccentDark, Theme.Accent, 9.5f);
-            btnAdd.Size = new Size(190, 36); btnAdd.Location = new Point(16, y);
-            btnAdd.Click += delegate { OpenBuilder(null); };
-            side.Controls.Add(btnAdd); y += 48;
 
             btnViewMode = Theme.MakeButton("☰ Ver em lista", Theme.Panel2, Theme.Text, 9.5f);
             btnViewMode.Size = new Size(190, 36); btnViewMode.Location = new Point(16, y);
@@ -241,17 +278,13 @@ namespace WarframeBuildForge
                 btnViewMode.Text = listView ? "▦ Ver em grade" : "☰ Ver em lista";
                 RefreshGrid();
             };
-            side.Controls.Add(btnViewMode); y += 58;
+            side.Controls.Add(btnViewMode); y += 48;
 
-            RoundPanel dbBox = new RoundPanel();
-            dbBox.Location = new Point(12, y); dbBox.Size = new Size(198, 176);
-            dbBox.Fill = Theme.Panel; dbBox.Border = Theme.Line; dbBox.Radius = 10;
-            side.Controls.Add(dbBox);
-            lblDbInfo = Theme.MakeLabel("", 8.5f, FontStyle.Regular, Theme.Dim);
+            lblDbInfo = Theme.MakeLabel("", 8.5f, FontStyle.Regular, Theme.Faint);
             lblDbInfo.AutoSize = false;
-            lblDbInfo.Location = new Point(12, 10);
-            lblDbInfo.Size = new Size(174, 158);
-            dbBox.Controls.Add(lblDbInfo);
+            lblDbInfo.Location = new Point(16, y);
+            lblDbInfo.Size = new Size(190, 18);
+            side.Controls.Add(lblDbInfo);
         }
 
         DarkCombo MakeCombo(Control parent, Point loc, int w, string[] items)
@@ -396,14 +429,14 @@ namespace WarframeBuildForge
             string searchRaw = txtSearch != null ? txtSearch.Text.Trim() : "";
             if (txtSearch != null && txtSearch.Tag != null && searchRaw == txtSearch.Tag.ToString()) searchRaw = "";
             string q = Norm(searchRaw);
-            string tierSel = cmbTier != null && cmbTier.SelectedIndex > 0 ? cmbTier.SelectedItem.ToString().Replace("Tier ", "") : "";
+            string tierSel = tierFilter ?? "";
             foreach (BuildDef b in allBuilds)
             {
                 if (selectedCat == "Fav" && !b.IsFavorite) continue;
                 if (selectedCat == "Mine" && !b.IsMine) continue;
                 if (selectedCat != "All" && selectedCat != "Fav" && selectedCat != "Mine" && b.category != selectedCat) continue;
                 if (tierSel != "" && !(b.tier != null && b.tier.Trim().Equals(tierSel, StringComparison.OrdinalIgnoreCase))) continue;
-                if (chkSteel != null && chkSteel.Checked && !steelIds.Contains(b.id)) continue;
+                if (steelOn && !steelIds.Contains(b.id)) continue;
                 if (q != "")
                 {
                     string hay;
@@ -411,7 +444,7 @@ namespace WarframeBuildForge
                 }
                 list.Add(b);
             }
-            int sort = cmbSort != null ? cmbSort.SelectedIndex : 0;
+            int sort = sortMode;
             list.Sort(delegate(BuildDef x, BuildDef y)
             {
                 if (sort == 1) return string.Compare(x.item, y.item, true);
@@ -426,12 +459,25 @@ namespace WarframeBuildForge
 
         void RefreshCatButtons()
         {
-            foreach (KeyValuePair<string, Button> kv in catButtons)
+            foreach (KeyValuePair<string, MenuItem> kv in catButtons)
             {
-                bool sel = kv.Key == selectedCat;
-                kv.Value.BackColor = sel ? Theme.AccentDark : Theme.Panel2;
-                kv.Value.ForeColor = sel ? Theme.Accent : Theme.Text;
+                kv.Value.Selected = kv.Key == selectedCat;
+                kv.Value.Invalidate();
             }
+        }
+
+        void SetDbInfo(string shortText, string fullText)
+        {
+            if (lblDbInfo == null) return;
+            lblDbInfo.Text = shortText;
+            sharedTip.SetToolTip(lblDbInfo, fullText);
+        }
+
+        void UpdateSortChip()
+        {
+            if (chipSort == null) return;
+            chipSort.TextVal = sortLabels[sortMode] + "  ▾";
+            chipSort.Invalidate();
         }
 
         void UpdateCatCounts()
@@ -445,11 +491,11 @@ namespace WarframeBuildForge
                 if (b.IsMine) counts["Mine"]++;
                 if (b.category != null) counts[b.category] = (counts.ContainsKey(b.category) ? counts[b.category] : 0) + 1;
             }
-            foreach (KeyValuePair<string, Label> kv in catCounts)
+            foreach (KeyValuePair<string, MenuItem> kv in catButtons)
             {
                 int c = counts.ContainsKey(kv.Key) ? counts[kv.Key] : 0;
-                kv.Value.Text = c + "";
-                kv.Value.ForeColor = kv.Key == selectedCat ? Theme.Accent : Theme.Dim;
+                kv.Value.CountVal = c + "";
+                kv.Value.Invalidate();
             }
         }
 
@@ -522,7 +568,7 @@ namespace WarframeBuildForge
             RoundPanel p = new RoundPanel();
             p.Width = availW; p.Height = 48;
             p.Margin = new Padding(0, 0, 12, 12);
-            p.Fill = Theme.Panel2; p.Border = Theme.Accent; p.Radius = 10;
+            p.Fill = Theme.Panel2; p.Border = Theme.Accent; p.Radius = 16;
             Label l = Theme.MakeLabel("Carregar mais builds (restam " + (total - gridShown) + ")  ↓", 11, FontStyle.Bold, Theme.Accent);
             l.AutoSize = false;
             l.TextAlign = ContentAlignment.MiddleCenter;
@@ -555,6 +601,19 @@ namespace WarframeBuildForge
             UpdateGridStatus(list.Count);
         }
 
+        RoundPanel MakePill(string text, Color bg, Color fg, int w, int h, float fontSize)
+        {
+            RoundPanel p = new RoundPanel();
+            p.Size = new Size(w, h);
+            p.Fill = bg; p.Border = Color.Transparent; p.Radius = h / 2;
+            Label l = Theme.MakeLabel(text, fontSize, FontStyle.Bold, fg);
+            l.AutoSize = false;
+            l.TextAlign = ContentAlignment.MiddleCenter;
+            l.Location = new Point(0, 1); l.Size = new Size(w, h - 2);
+            p.Controls.Add(l);
+            return p;
+        }
+
         Control MakeEntry(BuildDef b, int w)
         {
             return listView ? (Control)MakeListRow(b, w) : MakeCard(b, w);
@@ -565,7 +624,7 @@ namespace WarframeBuildForge
             RoundPanel row = new RoundPanel();
             row.Width = w; row.Height = 48;
             row.Margin = new Padding(0, 0, 12, 8);
-            row.Fill = Theme.Panel; row.Border = Theme.Line; row.Radius = 10;
+            row.Fill = Theme.Panel; row.Border = Theme.Line; row.Radius = 14;
 
             Avatar av = new Avatar();
             av.Caption = Theme.Initials(b.item);
@@ -603,11 +662,8 @@ namespace WarframeBuildForge
             fav.Click += delegate(object s, EventArgs e) { ToggleFavorite(b); RefreshGrid(); };
             row.Controls.Add(fav);
 
-            Label tier = Theme.MakeLabel("TIER " + (b.tier ?? "-"), 8.5f, FontStyle.Bold, Color.FromArgb(16, 14, 8));
-            tier.AutoSize = false;
-            tier.BackColor = Theme.TierColor(b.tier);
-            tier.TextAlign = ContentAlignment.MiddleCenter;
-            tier.Size = new Size(62, 20); tier.Location = new Point(w - 76, 14);
+            RoundPanel tier = MakePill("TIER " + (b.tier ?? "-"), Theme.TierColor(b.tier), Color.FromArgb(16, 14, 8), 62, 20, 8.5f);
+            tier.Location = new Point(w - 76, 14);
             row.Controls.Add(tier);
 
             ToolTip tip = sharedTip;
@@ -626,6 +682,7 @@ namespace WarframeBuildForge
             card.Margin = new Padding(0, 0, 12, 12);
             card.Fill = Theme.Panel;
             card.Border = Theme.Line;
+            card.Radius = 18;
 
             Avatar av = new Avatar();
             av.Caption = Theme.Initials(b.item);
@@ -644,11 +701,8 @@ namespace WarframeBuildForge
             name.Location = new Point(80, 34); name.Size = new Size(w - 158, 30);
             card.Controls.Add(name);
 
-            Label tier = Theme.MakeLabel("TIER " + (b.tier ?? "-"), 8.5f, FontStyle.Bold, Color.FromArgb(16, 14, 8));
-            tier.AutoSize = false;
-            tier.BackColor = Theme.TierColor(b.tier);
-            tier.TextAlign = ContentAlignment.MiddleCenter;
-            tier.Size = new Size(62, 20); tier.Location = new Point(w - 76, 12);
+            RoundPanel tier = MakePill("TIER " + (b.tier ?? "-"), Theme.TierColor(b.tier), Color.FromArgb(16, 14, 8), 62, 20, 8.5f);
+            tier.Location = new Point(w - 76, 12);
             card.Controls.Add(tier);
 
             Button fav = Theme.MakeButton(b.IsFavorite ? "★" : "☆", Color.Transparent, b.IsFavorite ? Theme.Amber : Theme.Faint, 14f);
@@ -751,13 +805,14 @@ namespace WarframeBuildForge
             detailContent.Controls.Add(back);
 
             Button favB = Theme.MakeButton(b.IsFavorite ? "★ Favorito" : "☆ Favoritar", b.IsFavorite ? Theme.Amber : Theme.Panel2, b.IsFavorite ? Color.Black : Theme.Text, 9.5f);
-            favB.Size = new Size(120, 32); favB.Location = new Point(W - 260, y);
+            favB.Size = new Size(120, 32); favB.Location = new Point(W - 176, y);
             favB.Click += delegate { ToggleFavorite(b); };
             detailContent.Controls.Add(favB);
 
-            Button expB = Theme.MakeButton("Exportar .txt", Theme.Panel2, Theme.Text, 9.5f);
-            expB.Size = new Size(120, 32); expB.Location = new Point(W - 132, y);
+            Button expB = Theme.MakeButton("⤓", Theme.Panel2, Theme.Text, 12f);
+            expB.Size = new Size(38, 32); expB.Location = new Point(W - 50, y);
             expB.Click += delegate { ExportBuild(b); };
+            sharedTip.SetToolTip(expB, "Exportar build (.txt)");
             detailContent.Controls.Add(expB);
 
             y += 44;
@@ -808,12 +863,15 @@ namespace WarframeBuildForge
             for (int i = 0; i < tabs.Length; i++)
             {
                 string t = tabs[i];
-                Button tb = Theme.MakeButton(tabNames[i], t == tab ? Theme.AccentDark : Theme.Panel2, t == tab ? Theme.Accent : Theme.Dim, 9.5f);
-                tb.Size = new Size(138, 34); tb.Location = new Point(tx, y);
+                Chip tb = new Chip();
+                tb.TextVal = tabNames[i];
+                tb.Selected = (t == tab);
+                int twd = 40 + tabNames[i].Length * 8;
+                tb.Size = new Size(twd, 34); tb.Location = new Point(tx, y);
                 tb.Click += delegate(object s, EventArgs e) { PopulateDetail(b, t); };
                 detailContent.Controls.Add(tb);
                 tabButtons[t] = tb;
-                tx += 146;
+                tx += twd + 10;
             }
             y += 48;
 
@@ -836,7 +894,7 @@ namespace WarframeBuildForge
         {
             RoundPanel p = new RoundPanel();
             p.Location = new Point(x, y); p.Size = new Size(w, h);
-            p.Fill = Theme.Panel; p.Border = Theme.Line; p.Radius = 12;
+            p.Fill = Theme.Panel; p.Border = Theme.Line; p.Radius = 16;
             detailContent.Controls.Add(p);
             return p;
         }
@@ -891,7 +949,7 @@ namespace WarframeBuildForge
         {
             RoundPanel p = new RoundPanel();
             p.Location = new Point(x, y); p.Size = new Size(w, h);
-            p.Radius = 10;
+            p.Radius = 16;
             p.Fill = isFree ? Theme.Panel : Theme.Panel2;
             p.Border = isFree ? Theme.Line : Theme.Panel3;
             detailContent.Controls.Add(p);
@@ -904,9 +962,8 @@ namespace WarframeBuildForge
             }
 
             Color pc = Theme.PolarityColor(m.polarity);
-            Label pol = Theme.MakeLabel("  " + (string.IsNullOrEmpty(m.polarity) ? "—" : m.polarity) + "  ", 9, FontStyle.Bold, Color.FromArgb(14, 14, 14));
-            pol.BackColor = pc; pol.TextAlign = ContentAlignment.MiddleCenter;
-            pol.Size = new Size(34, 20); pol.Location = new Point(10, 10);
+            RoundPanel pol = MakePill(string.IsNullOrEmpty(m.polarity) ? "—" : m.polarity, pc, Color.FromArgb(14, 14, 14), 34, 20, 9f);
+            pol.Location = new Point(10, 10);
             p.Controls.Add(pol);
 
             RichLabel(p, m.name, 52, 8, w - 62, 24, 11, FontStyle.Bold, Theme.Text);
@@ -990,7 +1047,7 @@ namespace WarframeBuildForge
                     if (i >= 2) break;
                     RoundPanel p = new RoundPanel();
                     p.Location = new Point(ax, y); p.Size = new Size(half, 86);
-                    p.Fill = Theme.Panel; p.Border = Theme.Amber; p.Radius = 10;
+                    p.Fill = Theme.Panel; p.Border = Theme.Amber; p.Radius = 16;
                     detailContent.Controls.Add(p);
                     Avatar arcAv = new Avatar();
                     arcAv.Caption = Theme.Initials(a != null ? a.name : b.arcanes[i]);
@@ -1044,11 +1101,8 @@ namespace WarframeBuildForge
                     for (int i = 0; i < rp.Count; i++)
                     {
                         int ly = 42 + i * 26;
-                        Label badge = Theme.MakeLabel((i + 1) + "º", 9.5f, FontStyle.Bold, Color.FromArgb(8, 30, 27));
-                        badge.BackColor = Theme.Amber;
-                        badge.TextAlign = ContentAlignment.MiddleCenter;
-                        badge.AutoSize = false;
-                        badge.Size = new Size(34, 20); badge.Location = new Point(16, ly);
+                        RoundPanel badge = MakePill((i + 1) + "º", Theme.Amber, Color.FromArgb(8, 30, 27), 34, 20, 9.5f);
+                        badge.Location = new Point(16, ly);
                         rbox.Controls.Add(badge);
                         RichLabel(rbox, rp[i], 60, ly + 1, W - 76, 20, 11, FontStyle.Bold, Theme.Text);
                     }
@@ -1135,8 +1189,8 @@ namespace WarframeBuildForge
             string fullKey = b.id + "|" + key;
             bool done = user.farmChecked != null && user.farmChecked.Contains(fullKey);
 
-            Panel row = new Panel();
-            row.Width = width; row.Height = 52; row.BackColor = Theme.Panel;
+            RoundPanel row = new RoundPanel();
+            row.Width = width; row.Height = 52; row.Fill = Theme.Panel; row.Border = Theme.Line; row.Radius = 12;
             row.Margin = new Padding(0, 0, 0, 8);
             host.Controls.Add(row);
 
@@ -1150,12 +1204,10 @@ namespace WarframeBuildForge
                 row.Controls.Add(av);
             }
 
-            CheckBox chk = new CheckBox();
-            chk.Text = title;
-            chk.Font = Theme.F(10.5f, FontStyle.Bold);
+            FarmCheck chk = new FarmCheck();
+            chk.TextVal = title;
             chk.ForeColor = done ? Theme.Faint : Theme.Text;
-            chk.BackColor = Theme.Panel;
-            chk.Location = new Point(imgKey != null ? 46 : 10, 4); chk.AutoSize = true;
+            chk.Location = new Point(imgKey != null ? 46 : 10, 6); chk.Size = new Size(width - (imgKey != null ? 58 : 22), 24);
             chk.Checked = done;
             chk.CheckedChanged += delegate
             {
@@ -1290,14 +1342,11 @@ namespace WarframeBuildForge
                 int ph = 22 + lines * 20;
                 RoundPanel card = new RoundPanel();
                 card.Location = new Point(0, y); card.Size = new Size(W, ph);
-                card.Fill = Theme.Panel; card.Border = Theme.Line; card.Radius = 10;
+                card.Fill = Theme.Panel; card.Border = Theme.Line; card.Radius = 14;
                 detailContent.Controls.Add(card);
                 stepNum++;
-                Label badge = Theme.MakeLabel(stepNum + "", 12, FontStyle.Bold, Color.FromArgb(8, 30, 27));
-                badge.BackColor = Theme.Accent;
-                badge.TextAlign = ContentAlignment.MiddleCenter;
-                badge.AutoSize = false;
-                badge.Size = new Size(28, 28); badge.Location = new Point(14, Math.Max(8, (ph - 28) / 2));
+                RoundPanel badge = MakePill(stepNum + "", Theme.Accent, Color.FromArgb(8, 30, 27), 28, 28, 12f);
+                badge.Location = new Point(14, Math.Max(8, (ph - 28) / 2));
                 card.Controls.Add(badge);
                 RichLabel(card, body, 56, 8, textW + 40, ph - 14, 11, FontStyle.Regular, Theme.Text);
                 y += ph + 10;
@@ -1329,7 +1378,7 @@ namespace WarframeBuildForge
                 if (pb == null) continue;
                 RoundPanel card = new RoundPanel();
                 card.Location = new Point(x, y); card.Size = new Size(cardW, cardH);
-                card.Fill = Theme.Panel2; card.Border = Theme.Line; card.Radius = 10;
+                card.Fill = Theme.Panel2; card.Border = Theme.Line; card.Radius = 14;
                 detailContent.Controls.Add(card);
                 Avatar av = new Avatar();
                 av.Caption = Theme.Initials(pb.item);
@@ -1538,7 +1587,7 @@ namespace WarframeBuildForge
                         RebuildAllBuilds(); ApplyFavorites();
                         if (current != null) PopulateDetail(current, currentTab); else RefreshGrid();
                         UpdateCatCounts();
-                        lblDbInfo.Text = "Base v" + (db.version ?? "?") + " • baixada agora\n" + (db.gameNote ?? "");
+                        SetDbInfo("Base v" + (db.version ?? "?") + " (atualizada)", "Base v" + (db.version ?? "?") + " • baixada agora\n" + (db.gameNote ?? ""));
                         SetStatus("Dados atualizados! Base v" + db.version + " (" + db.builds.Count + " builds). Meta do jogo renovado sem trocar o exe.");
                     }));
                 }

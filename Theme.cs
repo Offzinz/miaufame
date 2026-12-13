@@ -113,6 +113,17 @@ namespace WarframeBuildForge
             b.Font = F(size, FontStyle.Bold);
             b.Cursor = Cursors.Hand;
             b.AutoSize = false;
+            b.Resize += delegate
+            {
+                if (b.Width < 8 || b.Height < 8 || b.IsDisposed) return;
+                int rad = Math.Min(18, b.Height / 2);
+                using (GraphicsPath p = Rounded(new Rectangle(0, 0, b.Width, b.Height), rad))
+                {
+                    Region old = b.Region;
+                    b.Region = new Region(p);
+                    if (old != null) old.Dispose();
+                }
+            };
             return b;
         }
 
@@ -199,6 +210,146 @@ namespace WarframeBuildForge
         public FlowGrid() { DoubleBuffered = true; }
     }
 
+    // Item de menu lateral: arredondado, com bolinha de cor, nome e contador em pill.
+    public class MenuItem : Control
+    {
+        public string TextVal = "";
+        public string CountVal = "";
+        public Color DotColor = Theme.Faint;
+        public bool Selected = false;
+        bool hover = false;
+        public MenuItem()
+        {
+            DoubleBuffered = true;
+            Cursor = Cursors.Hand;
+            Height = 36;
+            MouseEnter += delegate { hover = true; Invalidate(); };
+            MouseLeave += delegate { hover = false; Invalidate(); };
+        }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            Rectangle r = new Rectangle(1, 1, Width - 2, Height - 2);
+            Color fill = Selected ? Theme.AccentDark : (hover ? Theme.Panel3 : Theme.Panel2);
+            Theme.FillRounded(g, r, 11, fill);
+            if (Selected) Theme.StrokeRounded(g, r, 11, Theme.Accent, 1.5f);
+            int cy = Height / 2;
+            using (SolidBrush b = new SolidBrush(Selected ? Theme.Accent : DotColor))
+                g.FillEllipse(b, 13, cy - 5, 10, 10);
+            using (StringFormat sf = new StringFormat())
+            {
+                sf.LineAlignment = StringAlignment.Center;
+                sf.Trimming = StringTrimming.EllipsisCharacter;
+                using (Font f = Theme.F(10, Selected ? FontStyle.Bold : FontStyle.Regular))
+                using (SolidBrush b = new SolidBrush(Selected ? Theme.Accent : Theme.Text))
+                    g.DrawString(TextVal, f, b, new RectangleF(32, 0, Width - 96, Height), sf);
+            }
+            if (!string.IsNullOrEmpty(CountVal))
+            {
+                using (Font f = Theme.F(8.5f, FontStyle.Bold))
+                {
+                    SizeF ts = g.MeasureString(CountVal, f);
+                    int pw = (int)ts.Width + 16;
+                    Rectangle pr = new Rectangle(Width - pw - 10, cy - 10, pw, 20);
+                    Theme.FillRounded(g, pr, 10, Selected ? Theme.Panel3 : Theme.Panel3);
+                    using (StringFormat sf = new StringFormat())
+                    {
+                        sf.Alignment = StringAlignment.Center;
+                        sf.LineAlignment = StringAlignment.Center;
+                        using (SolidBrush b = new SolidBrush(Selected ? Theme.Accent : Theme.Dim))
+                            g.DrawString(CountVal, f, b, pr, sf);
+                    }
+                }
+            }
+        }
+    }
+
+    // Chip selecionável (pill) para filtros e abas
+    public class Chip : Control
+    {
+        public string TextVal = "";
+        public bool Selected = false;
+        bool hover = false;
+        public Chip()
+        {
+            DoubleBuffered = true;
+            Cursor = Cursors.Hand;
+            Height = 30;
+            MouseEnter += delegate { hover = true; Invalidate(); };
+            MouseLeave += delegate { hover = false; Invalidate(); };
+        }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            Rectangle r = new Rectangle(1, 1, Width - 2, Height - 2);
+            int rad = Height / 2;
+            Color fill = Selected ? Theme.AccentDark : (hover ? Theme.Panel3 : Theme.Panel2);
+            Theme.FillRounded(g, r, rad, fill);
+            if (Selected) Theme.StrokeRounded(g, r, rad, Theme.Accent, 1.5f);
+            using (StringFormat sf = new StringFormat())
+            {
+                sf.Alignment = StringAlignment.Center;
+                sf.LineAlignment = StringAlignment.Center;
+                sf.Trimming = StringTrimming.EllipsisCharacter;
+                using (Font f = Theme.F(9.5f, Selected ? FontStyle.Bold : FontStyle.Regular))
+                using (SolidBrush b = new SolidBrush(Selected ? Theme.Accent : (hover ? Theme.Text : Theme.Dim)))
+                    g.DrawString(TextVal, f, b, r, sf);
+            }
+        }
+    }
+
+    // Checkbox arredondado customizado (checklist de farm)
+    public class FarmCheck : Control
+    {
+        public string TextVal = "";
+        public bool Checked = false;
+        public event EventHandler CheckedChanged;
+        bool hover = false;
+        public FarmCheck()
+        {
+            DoubleBuffered = true;
+            Cursor = Cursors.Hand;
+            Height = 24;
+            MouseEnter += delegate { hover = true; Invalidate(); };
+            MouseLeave += delegate { hover = false; Invalidate(); };
+            Click += delegate
+            {
+                Checked = !Checked;
+                Invalidate();
+                if (CheckedChanged != null) CheckedChanged(this, EventArgs.Empty);
+            };
+        }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            Rectangle box = new Rectangle(2, 2, 20, 20);
+            Theme.FillRounded(g, box, 6, Checked ? Theme.Accent : Theme.Panel2);
+            Theme.StrokeRounded(g, box, 6, Checked ? Theme.Accent : (hover ? Theme.Accent : Theme.Line), 1.5f);
+            if (Checked)
+            {
+                using (StringFormat sf = new StringFormat())
+                {
+                    sf.Alignment = StringAlignment.Center;
+                    sf.LineAlignment = StringAlignment.Center;
+                    using (Font f = Theme.F(12, FontStyle.Bold))
+                    using (SolidBrush b = new SolidBrush(Color.FromArgb(8, 30, 27)))
+                        g.DrawString("✓", f, b, box, sf);
+                }
+            }
+            using (StringFormat sf = new StringFormat())
+            {
+                sf.LineAlignment = StringAlignment.Center;
+                sf.Trimming = StringTrimming.EllipsisCharacter;
+                using (Font f = Theme.F(10.5f, FontStyle.Bold))
+                using (SolidBrush b = new SolidBrush(ForeColor))
+                    g.DrawString(TextVal, f, b, new RectangleF(30, 0, Width - 30, Height), sf);
+            }
+        }
+    }
+
     // Barra superior com gradiente + linha accent embaixo
     public class GradientPanel : Panel
     {
@@ -259,13 +410,14 @@ namespace WarframeBuildForge
                         sg.DrawImage(ItemImage, (Width - iw) / 2, (Height - ih) / 2, iw, ih);
                     }
                 }
-                using (GraphicsPath p = Theme.Rounded(r, 10))
+                int rad = Math.Max(6, Math.Min(16, Width / 4));
+                using (GraphicsPath p = Theme.Rounded(r, rad))
                 {
                     g.SetClip(p);
                     g.DrawImageUnscaled(scaledCache, 0, 0);
                     g.ResetClip();
                 }
-                Theme.StrokeRounded(g, r, 10, Color.FromArgb(90, Theme.Accent), 1.5f);
+                Theme.StrokeRounded(g, r, rad, Color.FromArgb(90, Theme.Accent), 1.5f);
                 return;
             }
             Color c1 = AccentColor;
