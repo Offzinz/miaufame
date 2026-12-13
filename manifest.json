@@ -1,7 +1,7 @@
 {
-    "version":  "1.3.2",
-    "downloadUrl":  "https://github.com/Offzinz/miaufame/releases/download/v1.3.2/MiauFrame.exe",
-    "sha256":  "7dba6af8a7817e1f352c18834cd760548c6ad61025c468fe3ff1f474f9026b5e",
+    "version":  "1.3.3",
+    "downloadUrl":  "https://github.com/Offzinz/miaufame/releases/download/v1.3.3/MiauFrame.exe",
+    "sha256":  "2a613e295bbf40258346d36d8db968cf29c334ecaba33f7026dcbb7bdd68f992",
     "dataUrl":  "https://raw.githubusercontent.com/Offzinz/miaufame/main/builds.json",
-    "notes":  "MiauFrame v1.3.2 (atualizacao automatica de dados)"
+    "notes":  "MiauFrame v1.3.3"
 }
