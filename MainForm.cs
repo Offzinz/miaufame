@@ -292,6 +292,12 @@ namespace WarframeBuildForge
             if (listView) btnViewMode.Text = "▦ Ver em grade";
             side.Controls.Add(btnViewMode); y += 48;
 
+            Button btnImport = Theme.MakeButton("⤵ Importar build", Theme.Panel2, Theme.Text, 9.5f);
+            btnImport.Size = new Size(190, 36); btnImport.Location = new Point(16, y);
+            btnImport.Click += delegate { OpenImportDialog(); };
+            sharedTip.SetToolTip(btnImport, "Importar uma build pelo código de compartilhamento (MIAU1....)");
+            side.Controls.Add(btnImport); y += 48;
+
             lblDbInfo = Theme.MakeLabel("", 8.5f, FontStyle.Regular, Theme.Faint);
             lblDbInfo.AutoSize = false;
             lblDbInfo.Location = new Point(16, y);
@@ -904,7 +910,7 @@ namespace WarframeBuildForge
             detailContent.Controls.Add(back);
 
             Button favB = Theme.MakeButton(b.IsFavorite ? "★ Favorito" : "☆ Favoritar", b.IsFavorite ? Theme.Amber : Theme.Panel2, b.IsFavorite ? Color.Black : Theme.Text, 9.5f);
-            favB.Size = new Size(120, 32); favB.Location = new Point(W - 176, y);
+            favB.Size = new Size(120, 32); favB.Location = new Point(W - 214, y);
             favB.Click += delegate { ToggleFavorite(b); };
             detailContent.Controls.Add(favB);
 
@@ -913,6 +919,17 @@ namespace WarframeBuildForge
             expB.Click += delegate { ExportBuild(b); };
             sharedTip.SetToolTip(expB, "Exportar build (.txt)");
             detailContent.Controls.Add(expB);
+
+            Button shareB = Theme.MakeButton("⤴", Theme.Panel2, Theme.Accent, 12f);
+            shareB.Size = new Size(38, 32); shareB.Location = new Point(W - 96, y);
+            shareB.Click += delegate
+            {
+                string code = DataStore.EncodeBuildCode(b);
+                try { Clipboard.SetText(code); } catch { }
+                MessageBox.Show("Código da build copiado!\n\nCole em outra cópia do MiauFrame usando o botão \"Importar build\" na lateral esquerda.\n\n" + code.Substring(0, Math.Min(90, code.Length)) + (code.Length > 90 ? "…" : ""), "Compartilhar build", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            };
+            sharedTip.SetToolTip(shareB, "Copiar código de compartilhamento da build");
+            detailContent.Controls.Add(shareB);
 
             y += 44;
             Avatar av = new Avatar();
@@ -1522,6 +1539,86 @@ namespace WarframeBuildForge
             c.synergy = b.synergy; c.howToUse = b.howToUse;
             c.pairBuilds = b.pairBuilds != null ? new List<string>(b.pairBuilds) : new List<string>();
             return c;
+        }
+
+        void OpenImportDialog()
+        {
+            Form dlg = new Form();
+            dlg.Text = "Importar build pelo código";
+            dlg.Size = new Size(560, 320);
+            dlg.StartPosition = FormStartPosition.CenterParent;
+            dlg.BackColor = Theme.Bg;
+            dlg.FormBorderStyle = FormBorderStyle.FixedDialog;
+            dlg.MaximizeBox = false; dlg.MinimizeBox = false;
+
+            Label l1 = Theme.MakeLabel("Cole o código de compartilhamento (começa com MIAU1.):", 10.5f, FontStyle.Bold, Theme.Text);
+            l1.Location = new Point(18, 16); dlg.Controls.Add(l1);
+            Label l2 = Theme.MakeLabel("A build entra como uma build sua, em \"Minhas builds\" — mods desconhecidos são ignorados com aviso.", 9, FontStyle.Regular, Theme.Dim);
+            l2.Location = new Point(18, 42); dlg.Controls.Add(l2);
+
+            TextBox txt = Theme.MakeSearch("");
+            txt.Multiline = true; txt.ScrollBars = ScrollBars.Vertical;
+            txt.Font = Theme.F(9, FontStyle.Regular);
+            txt.Location = new Point(18, 68); txt.Size = new Size(524, 130);
+            dlg.Controls.Add(txt);
+
+            Button btnOk = Theme.MakeButton("Importar build", Theme.Accent, Color.FromArgb(8, 30, 27), 10.5f);
+            btnOk.Size = new Size(150, 36); btnOk.Location = new Point(392, 214);
+            dlg.Controls.Add(btnOk);
+            Button btnCancel = Theme.MakeButton("Cancelar", Theme.Panel3, Theme.Text, 10.5f);
+            btnCancel.Size = new Size(110, 36); btnCancel.Location = new Point(272, 214);
+            btnCancel.Click += delegate { dlg.DialogResult = DialogResult.Cancel; dlg.Close(); };
+            dlg.Controls.Add(btnCancel);
+
+            btnOk.Click += delegate
+            {
+                string err;
+                BuildDef nb = DataStore.DecodeBuildCode(txt.Text, out err);
+                if (nb == null)
+                {
+                    MessageBox.Show(err ?? "Código inválido.", "Importar build", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+                int dropped = 0;
+                List<string> kept = new List<string>();
+                foreach (string mid in nb.mods)
+                {
+                    if (DataStore.FindMod(db, mid) != null) kept.Add(mid);
+                    else dropped++;
+                }
+                nb.mods = kept;
+                if (nb.aura != null && DataStore.FindMod(db, nb.aura) == null) { nb.aura = ""; dropped++; }
+                if (nb.exilus != null && DataStore.FindMod(db, nb.exilus) == null) { nb.exilus = ""; dropped++; }
+                List<string> keptArc = new List<string>();
+                if (nb.arcanes != null) foreach (string aid in nb.arcanes) { if (DataStore.FindArcane(db, aid) != null) keptArc.Add(aid); else dropped++; }
+                nb.arcanes = keptArc;
+                nb.id = "minha-" + Guid.NewGuid().ToString("N").Substring(0, 8);
+                nb.IsMine = true;
+                if (string.IsNullOrWhiteSpace(nb.group)) nb.group = nb.category == "Warframe" ? nb.item : WeaponGroupFallback(nb.item);
+                user.myBuilds.Add(nb);
+                DataStore.SaveUser(user);
+                RebuildAllBuilds(); ApplyFavorites();
+                dlg.DialogResult = DialogResult.OK;
+                dlg.Close();
+                RefreshGrid();
+                OpenBuild(nb);
+                SetStatus("Build importada: " + nb.item + " — " + nb.name + (dropped > 0 ? " (" + dropped + " mod(s) desconhecido(s) ignorado(s))" : ""));
+            };
+            dlg.ShowDialog(this);
+        }
+
+        static string WeaponGroupFallback(string item)
+        {
+            string g = item ?? "";
+            foreach (string p in new string[] { "Kuva ", "Tenet ", "Coda ", "Prisma ", "Sancti ", "Secura ", "Telos ", "Vaykor ", "Synoid ", "Rakta ", "Mara ", "Dex " })
+            {
+                if (g.StartsWith(p)) { g = g.Substring(p.Length); break; }
+            }
+            foreach (string s in new string[] { " Prime", " Vandal", " Wraith" })
+            {
+                if (g.EndsWith(s)) g = g.Substring(0, g.Length - s.Length);
+            }
+            return g;
         }
 
         void OpenBuilder(BuildDef existing)

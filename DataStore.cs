@@ -12,7 +12,7 @@ namespace WarframeBuildForge
 {
     public static class DataStore
     {
-        public const string CurrentVersion = "1.7.0";
+        public const string CurrentVersion = "1.8.0";
         public const string DefaultUpdateUrl = "https://raw.githubusercontent.com/Offzinz/miaufame/main/manifest.json";
         public const string DefaultDataUrl = "https://raw.githubusercontent.com/Offzinz/miaufame/main/builds.json";
 
@@ -585,6 +585,80 @@ namespace WarframeBuildForge
             catch { img = null; }
             modImageCache[slug] = img;
             return img;
+        }
+
+        // ---------- código de compartilhamento de build (MIAU1....) ----------
+        static List<string> ObjStrList(object v)
+        {
+            List<string> r = new List<string>();
+            System.Collections.IEnumerable en = v as System.Collections.IEnumerable;
+            if (en != null && !(v is string)) foreach (object o in en) if (o != null) r.Add(o.ToString());
+            return r;
+        }
+
+        public static string EncodeBuildCode(BuildDef b)
+        {
+            Dictionary<string, object> d = new Dictionary<string, object>();
+            d["name"] = b.name; d["item"] = b.item; d["category"] = b.category; d["tier"] = b.tier;
+            d["variant"] = b.variant; d["group"] = b.group; d["pairsWith"] = b.pairsWith;
+            d["pairBuilds"] = b.pairBuilds; d["itemFarm"] = b.itemFarm; d["aura"] = b.aura; d["exilus"] = b.exilus;
+            d["arcanes"] = b.arcanes; d["forma"] = b.forma; d["mods"] = b.mods; d["stats"] = b.stats;
+            d["tags"] = b.tags; d["synergy"] = b.synergy; d["howToUse"] = b.howToUse;
+            d["rivenPriority"] = b.rivenPriority; d["rivenNote"] = b.rivenNote; d["dps"] = b.dps; d["disposition"] = b.disposition;
+            JavaScriptSerializer js = new JavaScriptSerializer();
+            string json = js.Serialize(d);
+            string b64 = Convert.ToBase64String(Encoding.UTF8.GetBytes(json));
+            return "MIAU1." + b64.Replace('+', '-').Replace('/', '_').TrimEnd('=');
+        }
+
+        public static BuildDef DecodeBuildCode(string code, out string error)
+        {
+            error = null;
+            try
+            {
+                string t = (code ?? "").Trim();
+                if (!t.StartsWith("MIAU1.")) { error = "Código inválido: deve começar com MIAU1."; return null; }
+                string b64 = t.Substring(6).Replace('-', '+').Replace('_', '/');
+                while (b64.Length % 4 != 0) b64 += "=";
+                string json = Encoding.UTF8.GetString(Convert.FromBase64String(b64));
+                JavaScriptSerializer js = new JavaScriptSerializer();
+                js.MaxJsonLength = 4 * 1024 * 1024;
+                Dictionary<string, object> d = js.Deserialize<Dictionary<string, object>>(json);
+                if (d == null) { error = "Código inválido (conteúdo vazio)."; return null; }
+                Func<string, string> gs = delegate(string k) { object v; return d.TryGetValue(k, out v) && v != null ? v.ToString() : null; };
+                BuildDef b = new BuildDef();
+                b.name = gs("name"); b.item = gs("item"); b.category = gs("category"); b.tier = gs("tier");
+                b.variant = gs("variant"); b.group = gs("group"); b.pairsWith = gs("pairsWith");
+                b.pairBuilds = ObjStrList(d.ContainsKey("pairBuilds") ? d["pairBuilds"] : null);
+                b.itemFarm = gs("itemFarm"); b.aura = gs("aura"); b.exilus = gs("exilus");
+                b.arcanes = ObjStrList(d.ContainsKey("arcanes") ? d["arcanes"] : null);
+                object fv;
+                b.forma = (d.TryGetValue("forma", out fv) && fv != null) ? Convert.ToInt32(fv) : 0;
+                b.mods = ObjStrList(d.ContainsKey("mods") ? d["mods"] : null);
+                b.stats = new List<int>();
+                object sv;
+                if (d.TryGetValue("stats", out sv) && sv is System.Collections.IEnumerable)
+                    foreach (object o in (System.Collections.IEnumerable)sv) { try { b.stats.Add(Convert.ToInt32(o)); } catch { } }
+                while (b.stats.Count < 4) b.stats.Add(50);
+                if (b.stats.Count > 4) b.stats = b.stats.GetRange(0, 4);
+                b.tags = ObjStrList(d.ContainsKey("tags") ? d["tags"] : null);
+                b.synergy = gs("synergy"); b.howToUse = gs("howToUse");
+                b.rivenPriority = ObjStrList(d.ContainsKey("rivenPriority") ? d["rivenPriority"] : null);
+                b.rivenNote = gs("rivenNote"); b.dps = gs("dps");
+                object dv;
+                b.disposition = (d.TryGetValue("disposition", out dv) && dv != null) ? Convert.ToDouble(dv) : 0;
+                if (string.IsNullOrWhiteSpace(b.item) || string.IsNullOrWhiteSpace(b.category)) { error = "Código inválido: faltam item/categoria."; return null; }
+                if (b.category != "Warframe" && b.category != "Primary" && b.category != "Secondary" && b.category != "Melee") { error = "Categoria desconhecida no código."; return null; }
+                if (string.IsNullOrWhiteSpace(b.tier)) b.tier = "B";
+                if (string.IsNullOrWhiteSpace(b.name)) b.name = b.item + " (importada)";
+                if (b.mods.Count > 8) b.mods = b.mods.GetRange(0, 8);
+                return b;
+            }
+            catch (Exception ex)
+            {
+                error = "Não consegui ler o código: " + ex.Message;
+                return null;
+            }
         }
 
         public static string DownloadString(string url)

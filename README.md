@@ -4,7 +4,7 @@
 
 App **portátil** (um único `.exe`, sem instalar nada) para montar e consultar builds de **Warframe**: grade de cards selecionável com **fotos dos itens**, ao clicar abre a build com mods em grade igual ao Arsenal, variações, plano de farm item a item, rotação de uso e sinergia ("com o que casa").
 
-![platform](https://img.shields.io/badge/platform-Windows-lightgrey) ![version](https://img.shields.io/badge/version-1.7.0-blue) ![builds](https://img.shields.io/badge/builds-744-green) ![license](https://img.shields.io/badge/license-MIT-green)
+![platform](https://img.shields.io/badge/platform-Windows-lightgrey) ![version](https://img.shields.io/badge/version-1.8.0-blue) ![builds](https://img.shields.io/badge/builds-744-green) ![license](https://img.shields.io/badge/license-MIT-green)
 
 <p align="center">
   <img src="screenshot-grade.jpg" width="760" alt="Grade de builds do MiauFrame (janela em fullscreen)">

@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.8.0 — 2026-12-13
+- Compartilhar builds: botão ⤴ no detalhe copia um código (MIAU1....) da build; "Importar build" na lateral lê o código, valida os mods contra o catálogo (ignora desconhecidos avisando) e salva como build sua
+
 ## v1.7.0 — 2026-12-13
 - DPS real calculado dos dados do jogo (WFCD): barra de Dano vira percentil logarítmico por categoria e a Visão geral mostra o DPS base (sem mods) + disposição do riven (1–5)
 - Curadoria das armas do meta: builds específicas (mods, exilus, arcane, rotação) para Felarx, Torid, Burston Prime, Acceltra Prime, Kuva Zarr, Dual Toxocyst, Ocucor, Epitaph Prime, Harmony, Sibear, Glaive Prime, Redeemer Prime, Stropha, Praedos e Gram Prime
