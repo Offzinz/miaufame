@@ -47,6 +47,8 @@ namespace WarframeBuildForge
         public List<string> tags { get; set; }
         public string synergy { get; set; }
         public string howToUse { get; set; }
+        public List<string> rivenPriority { get; set; }
+        public string rivenNote { get; set; }
 
         // runtime (não vem do JSON da comunidade)
         [NonSerialized]

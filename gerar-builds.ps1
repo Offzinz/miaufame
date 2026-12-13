@@ -303,6 +303,64 @@ try {
     }
 } catch { Write-Host "Aviso: mescla WFCD falhou ($($_.Exception.Message)); usando listas embutidas." }
 
+# ---------- prioridade de Rivens por classe de arma ----------
+$rivenLines = @{
+    "Crítica Galvanized" = @("Chance Crítica + Dano Crítico","Multishot","Dano de Status (elemental da build)","Cadência de Tiro")
+    "Status Viral" = @("Chance de Status","Dano de Status","Multishot","Cadência de Tiro")
+    "Arco Crítico" = @("Chance Crítica","Dano Crítico","Chance de Status (p/ Hunter Munitions)","Dano do elemento")
+    "Sniper Crítica" = @("Chance Crítica + Dano Crítico","Multishot","Chance de Status","Dano do elemento")
+    "Escopeta" = @("Multishot","Chance Crítica + Dano Crítico","Cadência de Tiro","Velocidade de Recarga")
+    "Lançadora AoE" = @("Chance Crítica + Dano Crítico","Multishot","Chance de Status","Cadência de Tiro")
+    "Pistola Crítica" = @("Chance Crítica + Dano Crítico","Multishot","Dano de Status (elemental da build)","Cadência de Tiro")
+    "Pistola de Status" = @("Chance de Status","Dano de Status","Multishot","Cadência de Tiro")
+    "Escopeta Secundária" = @("Multishot","Chance Crítica + Dano Crítico","Cadência de Tiro","Velocidade de Recarga")
+    "Lançadora Secundária" = @("Chance Crítica + Dano Crítico","Multishot","Chance de Status","Cadência de Tiro")
+    "Crítica de Combo" = @("Chance Crítica","Dano Crítico","Velocidade de Ataque","Alcance")
+    "Pesada de Status" = @("Chance de Status","Dano de Status","Chance Crítica","Velocidade de Ataque")
+    "Glaive Arremessável" = @("Chance Crítica","Dano Crítico","Alcance","Chance de Status")
+    "Adaga Rápida" = @("Chance Crítica","Dano Crítico","Velocidade de Ataque","Chance de Status")
+    "Punhos Velozes" = @("Velocidade de Ataque","Chance Crítica","Dano Crítico","Alcance")
+}
+$rivenNotes = @{
+    "Crítica Galvanized" = "Negativa ideal: -Zoom, -Recoil ou -Impacto. Riven com 2-3 dessas stats já é excelente."
+    "Status Viral" = "Negativa ideal: -Zoom ou -Recoil. Status alto mantém os stacks Galvanized sempre cheios."
+    "Arco Crítico" = "Negativa ideal: -Zoom (o tiro fica mais reto). Status alto ativa mais o Hunter Munitions."
+    "Sniper Crítica" = "Negativa ideal: -Zoom ou -Recoil."
+    "Escopeta" = "Multishot é o rei em escopeta. Negativa boa: -Recoil."
+    "Lançadora AoE" = "Negativa ideal: -Zoom ou -Recoil."
+    "Pistola Crítica" = "Negativa ideal: -Zoom ou -Recoil."
+    "Pistola de Status" = "Negativa ideal: -Zoom ou -Recoil. Status em camadas derruba qualquer alvo."
+    "Escopeta Secundária" = "Multishot é o rei aqui também. Negativa boa: -Recoil."
+    "Lançadora Secundária" = "Negativa ideal: -Zoom ou -Recoil."
+    "Crítica de Combo" = "Negativa boa: -Impacto (não atrapalha). Duração de Combo no riven ajuda a manter o multiplicador."
+    "Pesada de Status" = "Negativa boa: -Impacto. Status espalhado por todos os tipos = Condition Overload feliz."
+    "Glaive Arremessável" = "Alcance ajuda a explosão a pegar o grupo todo. Negativa boa: -Impacto."
+    "Adaga Rápida" = "Negativa boa: -Impacto. Velocidade de ataque segura o combo sem esforço."
+    "Punhos Velozes" = "Negativa boa: -Impacto. Cadência alta = combo infinito."
+}
+$curatedRiven = @{
+    "Boltor Prime" = @("Chance Crítica + Dano Crítico","Multishot","Chance de Status (Viral)","Cadência de Tiro")
+    "Nataruk" = @("Chance Crítica","Dano Crítico","Chance de Status (p/ Hunter Munitions)","Multishot")
+    "Tenet Arca Plasmor" = @("Multishot","Chance Crítica + Dano Crítico","Chance de Status","Cadência de Tiro")
+    "Phenmor" = @("Chance Crítica + Dano Crítico","Multishot","Chance de Status","Cadência de Tiro")
+    "Laetum" = @("Chance Crítica + Dano Crítico","Multishot","Dano de Status (Heat/Toxin)","Cadência de Tiro")
+    "Kuva Nukor" = @("Chance de Status","Dano de Status","Multishot","Cadência de Tiro")
+    "Dual Ichor" = @("Chance Crítica","Dano Crítico","Velocidade de Ataque","Chance de Status")
+    "Hate" = @("Chance Crítica","Dano Crítico","Velocidade de Ataque","Alcance")
+    "Xoris" = @("Chance Crítica","Dano Crítico","Alcance","Chance de Status")
+}
+$curatedRivenNote = @{
+    "Boltor Prime" = "Forma Incarnon ama crítico + status. Negativa boa: -Zoom ou -Recoil."
+    "Nataruk" = "Negativa ótima: -Impacto (a flecha já perfura) ou -Zoom."
+    "Tenet Arca Plasmor" = "Multishot primeiro. Negativa boa: -Recoil."
+    "Phenmor" = "Rajada longa = stacks sempre cheios. Negativa boa: -Zoom/-Recoil."
+    "Laetum" = "Forma Incarnon sobe com rajada contínua. Negativa boa: -Zoom/-Recoil."
+    "Kuva Nukor" = "O feixe empilha status absurdamente rápido; priorize Chance de Status acima de tudo."
+    "Dual Ichor" = "Negativa boa: -Impacto. Combo alto transforma tudo em Slash."
+    "Hate" = "Negativa boa: -Impacto. Alcance+crítico = foice infinita."
+    "Xoris" = "A explosão escala com crítico e status. Negativa boa: -Impacto."
+}
+
 # ---------- montagem final ----------
 $base = Get-Content ".\builds.json" -Raw -Encoding UTF8 | ConvertFrom-Json
 $mods = @($base.mods)
@@ -319,6 +377,7 @@ foreach($b in $builds){
     if($b.category -eq "Warframe" -and $b.item -match " Prime$"){ $b.group = ($b.item -replace " Prime$","") }
     elseif(-not $b.group){ $b.group = WeaponGroup $b.item }
     if($b.category -ne "Warframe"){ $b.group = WeaponGroup $b.item }
+    if($curatedRiven.ContainsKey($b.item)){ $b | Add-Member -NotePropertyName rivenPriority -NotePropertyValue @($curatedRiven[$b.item]) -Force; $b | Add-Member -NotePropertyName rivenNote -NotePropertyValue $curatedRivenNote[$b.item] -Force }
 }
 
 $existing = @{}
@@ -392,14 +451,15 @@ foreach($cat in @("Primary","Secondary","Melee")){
             itemFarm = (WeaponFarm $wname); aura = ""; exilus = $tpl.exilus; arcanes = @($tpl.arcane); forma = (TierForma $tier)
             mods = @($tpl.mods); stats = @(TierStats $tier $cat); tags = @($tpl.label, $catPt, "Tier $tier")
             synergy = $syn; howToUse = $howSteps
+            rivenPriority = @($rivenLines[$tpl.label]); rivenNote = $rivenNotes[$tpl.label]
         }
         [void](AddBuild $b)
     }
 }
 
 $db = [ordered]@{
-    version = "1.1.0"
-    dbVersion = 20261213
+    version = "1.2.0"
+    dbVersion = 20261214
     updatedAt = "2026-12-13"
     gameNote = "Base completa v1.1: todos os Warframes (base + Prime) e todas as armas por categoria. Builds Tier S/A são as curadas/meta; as demais são montagens organizadas por classe — ajuste elemental ao seu estilo. Buffs/nerfs da DE podem mudar o tier."
     mods = $mods

@@ -122,7 +122,10 @@ namespace WarframeBuildForge
             txtSearch.AutoSize = false;
             txtSearch.Tag = "Buscar build, mod ou item... (Ctrl+F)";
             txtSearch.PlaceholderTextCompat((string)txtSearch.Tag);
-            txtSearch.TextChanged += delegate { RefreshGrid(); };
+            searchTimer = new System.Windows.Forms.Timer();
+            searchTimer.Interval = 180;
+            searchTimer.Tick += delegate { searchTimer.Stop(); RefreshGrid(); };
+            txtSearch.TextChanged += delegate { searchTimer.Stop(); searchTimer.Start(); };
             // o TextBox ignora Size nesta configuração (largura preferida do texto);
             // quem controla a largura é o painel host, com o TextBox em Dock=Fill.
             Panel searchHost = new Panel();
@@ -271,7 +274,7 @@ namespace WarframeBuildForge
             gridHost.Dock = DockStyle.Fill; gridHost.BackColor = Theme.Bg;
             contentArea.Controls.Add(gridHost);
 
-            grid = new FlowLayoutPanel();
+            grid = new FlowGrid();
             grid.Dock = DockStyle.Fill;
             grid.BackColor = Theme.Bg;
             grid.AutoScroll = true;
@@ -345,6 +348,18 @@ namespace WarframeBuildForge
                     allBuilds.Add(b);
                 }
             }
+            // índice de busca pré-computado (assistant: digitar na busca fica instantâneo)
+            searchIndex = new Dictionary<string, string>();
+            steelIds = new HashSet<string>();
+            foreach (BuildDef b in allBuilds)
+            {
+                string hay = Norm(b.name + " " + b.item + " " + Theme.CategoryPt(b.category) + " " + b.variant + " " + b.pairsWith);
+                if (b.tags != null) hay += " " + Norm(string.Join(" ", b.tags.ToArray()));
+                if (b.mods != null) foreach (string mid in b.mods) { ModDef m = DataStore.FindMod(db, mid); hay += " " + Norm(m != null ? m.name : mid); }
+                searchIndex[b.id] = hay;
+                string v = Norm((b.variant ?? "") + " " + (b.tags != null ? string.Join(" ", b.tags.ToArray()) : ""));
+                if (v.IndexOf("steel") >= 0 || v.IndexOf("incarnon") >= 0) steelIds.Add(b.id);
+            }
         }
 
         void ApplyFavorites()
@@ -388,17 +403,11 @@ namespace WarframeBuildForge
                 if (selectedCat == "Mine" && !b.IsMine) continue;
                 if (selectedCat != "All" && selectedCat != "Fav" && selectedCat != "Mine" && b.category != selectedCat) continue;
                 if (tierSel != "" && !(b.tier != null && b.tier.Trim().Equals(tierSel, StringComparison.OrdinalIgnoreCase))) continue;
-                if (chkSteel != null && chkSteel.Checked)
-                {
-                    string v = Norm((b.variant ?? "") + " " + (string.Join(" ", b.tags != null ? b.tags.ToArray() : new string[0])));
-                    if (v.IndexOf("steel") < 0 && v.IndexOf("incarnon") < 0) continue;
-                }
+                if (chkSteel != null && chkSteel.Checked && !steelIds.Contains(b.id)) continue;
                 if (q != "")
                 {
-                    string hay = Norm(b.name + " " + b.item + " " + Theme.CategoryPt(b.category) + " " + b.variant + " " + b.pairsWith);
-                    if (b.tags != null) hay += " " + Norm(string.Join(" ", b.tags.ToArray()));
-                    if (b.mods != null) foreach (string mid in b.mods) { ModDef m = DataStore.FindMod(db, mid); hay += " " + Norm(m != null ? m.name : mid); }
-                    if (hay.IndexOf(q) < 0) continue;
+                    string hay;
+                    if (!searchIndex.TryGetValue(b.id, out hay) || hay.IndexOf(q) < 0) continue;
                 }
                 list.Add(b);
             }
@@ -484,6 +493,10 @@ namespace WarframeBuildForge
 
         const int GridPageSize = 96;
         bool listView = false;
+        Dictionary<string, string> searchIndex = new Dictionary<string, string>();
+        HashSet<string> steelIds = new HashSet<string>();
+        System.Windows.Forms.Timer searchTimer;
+        readonly ToolTip sharedTip = new ToolTip();
         Button btnViewMode;
         int CurrentPageSize() { return listView ? 200 : GridPageSize; }
         int gridShown = 0;
@@ -597,7 +610,7 @@ namespace WarframeBuildForge
             tier.Size = new Size(62, 20); tier.Location = new Point(w - 76, 14);
             row.Controls.Add(tier);
 
-            ToolTip tip = new ToolTip();
+            ToolTip tip = sharedTip;
             string tt = b.item + " — " + b.name + "\nCasa com: " + (b.pairsWith ?? "");
             tip.SetToolTip(row, tt);
             foreach (Control c in row.Controls) tip.SetToolTip(c, tt);
@@ -675,7 +688,7 @@ namespace WarframeBuildForge
             modsLbl.TextAlign = ContentAlignment.MiddleRight;
             card.Controls.Add(modsLbl);
 
-            ToolTip tip = new ToolTip();
+            ToolTip tip = sharedTip;
             string tt = b.item + " — " + b.name + "\nCasa com: " + (b.pairsWith ?? "") + "\nClique para abrir mods, farm e como usar.";
             tip.SetToolTip(card, tt);
             foreach (Control c in card.Controls) tip.SetToolTip(c, tt);
@@ -910,7 +923,7 @@ namespace WarframeBuildForge
             ranks.Location = new Point(12, h - 20);
             p.Controls.Add(ranks);
 
-            ToolTip tip = new ToolTip();
+            ToolTip tip = sharedTip;
             tip.SetToolTip(p, m.name + "\n" + (m.effect ?? "") + "\n\nComo farmar: " + (m.farm ?? "—"));
             foreach (Control c in p.Controls) tip.SetToolTip(c, m.name + "\n\nComo farmar: " + (m.farm ?? "—"));
             return p;
@@ -989,7 +1002,7 @@ namespace WarframeBuildForge
                     RichLabel(p, a != null ? a.effect : "", 70, 34, half - 82, 44, 9, FontStyle.Regular, Theme.Dim);
                     if (a != null)
                     {
-                        ToolTip tip = new ToolTip();
+                        ToolTip tip = sharedTip;
                         tip.SetToolTip(p, a.name + "\n\nComo farmar: " + a.farm);
                     }
                 }
@@ -1010,7 +1023,60 @@ namespace WarframeBuildForge
             if (exilusM != null) totalDrain += exilusM.drain;
             RichLabel(box, "FORMA NECESSÁRIA:  " + b.forma + "  •  Custo total: " + totalDrain + "  •  " + sb.ToString(), 16, 12, W - 32, 20, 10.5f, FontStyle.Bold, Theme.Amber);
             RichLabel(box, "Dica: instale Forma nas polaridades que se repetem acima para economizar capacidade. Passe o mouse sobre um mod para ver onde farmar.", 16, 36, W - 32, 20, 9, FontStyle.Regular, Theme.Dim);
-            return y + 66;
+            y += 66 + 12;
+
+            // Rivens (só armas) — prioridade ranqueada p/ leigos entenderem o que buscar
+            if (b.category != "Warframe")
+            {
+                bool exalted = IsExaltedItem(b.item);
+                List<string> rp = GetRivenPriority(b);
+                int lines = exalted ? 1 : Math.Max(0, rp.Count);
+                int boxH = 52 + lines * 26 + 44;
+                RoundPanel rbox = (RoundPanel)SectionBox(0, y, W, boxH);
+                rbox.Border = exalted ? Theme.Line : Theme.Amber;
+                RichLabel(rbox, "RIVENS — PRIORIDADE", 16, 12, W - 32, 20, 10.5f, FontStyle.Bold, Theme.Amber);
+                if (exalted)
+                {
+                    RichLabel(rbox, "Arma exaltada: rivens não podem ser equipados nela — o poder vem dos mods acima e do Warframe.", 16, 38, W - 32, 40, 10, FontStyle.Regular, Theme.Text);
+                }
+                else
+                {
+                    for (int i = 0; i < rp.Count; i++)
+                    {
+                        int ly = 42 + i * 26;
+                        Label badge = Theme.MakeLabel((i + 1) + "º", 9.5f, FontStyle.Bold, Color.FromArgb(8, 30, 27));
+                        badge.BackColor = Theme.Amber;
+                        badge.TextAlign = ContentAlignment.MiddleCenter;
+                        badge.AutoSize = false;
+                        badge.Size = new Size(34, 20); badge.Location = new Point(16, ly);
+                        rbox.Controls.Add(badge);
+                        RichLabel(rbox, rp[i], 60, ly + 1, W - 76, 20, 11, FontStyle.Bold, Theme.Text);
+                    }
+                    string note = !string.IsNullOrWhiteSpace(b.rivenNote) ? b.rivenNote : "Riven com 2-3 dessas stats já é excelente.";
+                    RichLabel(rbox, note + "  Como ler: o 1º item é o que mais aumenta o dano desta build. Rivens vêm de Caças às Kuva Lich (Siphon/Flood) e rolam stats aleatórios — rerolle com Kuva até vir a combinação de cima.", 16, 42 + lines * 26, W - 32, 40, 9, FontStyle.Regular, Theme.Dim);
+                }
+                y += boxH;
+            }
+            return y;
+        }
+
+        bool IsExaltedItem(string item)
+        {
+            if (item == null) return false;
+            string[] exalted = new string[] { "Regulators", "Regulators Prime", "Artemis Bow (Weapon)", "Exalted Blade (Weapon)", "Diwata", "Desert Wind", "Iron Staff", "Landslide Fists", "Pulmonars", "Shattered Lash (Weapon)", "Whipclaw (Weapon)", "Garuda Talons", "Garuda Prime Talons", "Valkyr Talons", "Noctua (Weapon)" };
+            foreach (string e in exalted) if (string.Equals(item, e, StringComparison.OrdinalIgnoreCase)) return true;
+            return false;
+        }
+
+        List<string> GetRivenPriority(BuildDef b)
+        {
+            if (b.rivenPriority != null && b.rivenPriority.Count > 0) return b.rivenPriority;
+            // fallback por categoria (builds antigas sem o campo)
+            if (b.category == "Melee")
+                return new List<string>(new string[] { "Chance Crítica", "Dano Crítico", "Velocidade de Ataque", "Chance de Status" });
+            if (b.category == "Secondary")
+                return new List<string>(new string[] { "Chance Crítica + Dano Crítico", "Multishot", "Chance de Status", "Cadência de Tiro" });
+            return new List<string>(new string[] { "Chance Crítica + Dano Crítico", "Multishot", "Chance de Status", "Cadência de Tiro" });
         }
 
         int FillVariations(BuildDef b, int W, int y)

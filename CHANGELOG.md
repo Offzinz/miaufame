@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.4.0 — 2026-12-13
+- Otimizações de fluidez sem perder recursos: busca com índice pré-computado + debounce, imagens pré-escaladas em cache nos avatares, preenchimento via Region nos painéis, grade com double-buffering e tooltip único compartilhado
+- Nova seção **Rivens — prioridade** na aba Mods: stats ranqueadas do melhor ao menos importante (com explicação simples e a negativa ideal) para todas as armas; armas exaltadas mostram aviso de que não equipam rivens
+- Nomes de mods atualizados (Lethal Torrent, Volcanic Edge)
+
 ## v1.3.3 — 2026-12-13
 - Fotos dos mods e arcanes na aba Mods (miniatura em cada slot, com fallback de monograma), no checklist de farm (miniatura por item) e preview com foto no construtor de builds
 - "Como usar" virou cartões de passo numerados; "Sinergia" com cards de builds parceiras mostrando a foto do item

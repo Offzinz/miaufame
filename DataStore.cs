@@ -12,7 +12,7 @@ namespace WarframeBuildForge
 {
     public static class DataStore
     {
-        public const string CurrentVersion = "1.3.3";
+        public const string CurrentVersion = "1.4.0";
         public const string DefaultUpdateUrl = "https://raw.githubusercontent.com/Offzinz/miaufame/main/manifest.json";
         public const string DefaultDataUrl = "https://raw.githubusercontent.com/Offzinz/miaufame/main/builds.json";
 
@@ -313,6 +313,7 @@ namespace WarframeBuildForge
                     b.itemFarm = JStr(bd, "itemFarm"); b.aura = JStr(bd, "aura"); b.exilus = JStr(bd, "exilus");
                     b.arcanes = JStrList(bd, "arcanes"); b.forma = JInt(bd, "forma"); b.mods = JStrList(bd, "mods");
                     b.stats = JIntList(bd, "stats"); b.tags = JStrList(bd, "tags"); b.synergy = JStr(bd, "synergy"); b.howToUse = JStr(bd, "howToUse");
+                    b.rivenPriority = JStrList(bd, "rivenPriority"); b.rivenNote = JStr(bd, "rivenNote");
                     db.builds.Add(b);
                 }
             if (db.builds.Count == 0) return null;

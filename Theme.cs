@@ -161,22 +161,42 @@ namespace WarframeBuildForge
     }
 
     // Painel com cantos arredondados desenhados (grid de cards, slots de mod)
+    // Otimização: o recorte arredondado vira Region (uma vez por tamanho/raio);
+    // o paint só preenche retângulo clipado (barato no scroll da grade).
     public class RoundPanel : Panel
     {
         public int Radius = 12;
         public Color Fill = Theme.Panel;
         public Color Border = Theme.Line;
+        int regionRadius = -1;
         public RoundPanel() { DoubleBuffered = true; }
         protected override void OnPaint(PaintEventArgs e)
         {
+            if (Width > 4 && Height > 4 && regionRadius != Radius)
+            {
+                regionRadius = Radius;
+                Rectangle rr = new Rectangle(0, 0, Width, Height);
+                using (GraphicsPath gp = Theme.Rounded(rr, Radius))
+                {
+                    Region old = Region;
+                    Region = new Region(gp);
+                    if (old != null) old.Dispose();
+                }
+            }
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
             Rectangle r = new Rectangle(0, 0, Width - 1, Height - 1);
-            Theme.FillRounded(g, r, Radius, Fill);
+            using (SolidBrush b = new SolidBrush(Fill)) g.FillRectangle(b, ClientRectangle);
             if (Border != Color.Transparent) Theme.StrokeRounded(g, r, Radius, Border, 1f);
             base.OnPaint(e);
         }
         protected override void OnPaintBackground(PaintEventArgs e) { /* mantém fundo do pai */ }
+    }
+
+    // Grade com buffer duplo real (rolagem suave com centenas de cards)
+    public class FlowGrid : FlowLayoutPanel
+    {
+        public FlowGrid() { DoubleBuffered = true; }
     }
 
     // Barra superior com gradiente + linha accent embaixo
@@ -203,7 +223,15 @@ namespace WarframeBuildForge
         public Image ItemImage = null;
         public string ItemKey = null;
         public string ModKey = null;
+        Bitmap scaledCache = null;
+        Image scaledSrc = null;
+        int scaledSize = 0;
         public Avatar() { DoubleBuffered = true; Width = 52; Height = 52; }
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing && scaledCache != null) { scaledCache.Dispose(); scaledCache = null; }
+            base.Dispose(disposing);
+        }
         protected override void OnPaint(PaintEventArgs e)
         {
             if (ItemImage == null && ModKey != null) ItemImage = DataStore.GetModImage(ModKey);
@@ -214,13 +242,27 @@ namespace WarframeBuildForge
             Rectangle r = new Rectangle(0, 0, Width - 1, Height - 1);
             if (ItemImage != null)
             {
+                // bitmap já escalado p/ este tamanho (1x por avatar; repaints só copiam pixels)
+                if (scaledCache == null || scaledSrc != ItemImage || scaledSize != Width)
+                {
+                    scaledSrc = ItemImage;
+                    scaledSize = Width;
+                    if (scaledCache != null) scaledCache.Dispose();
+                    scaledCache = new Bitmap(Math.Max(1, Width), Math.Max(1, Height));
+                    using (Graphics sg = Graphics.FromImage(scaledCache))
+                    {
+                        sg.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                        sg.SmoothingMode = SmoothingMode.AntiAlias;
+                        float scale = Math.Max((float)Width / ItemImage.Width, (float)Height / ItemImage.Height);
+                        int iw = (int)(ItemImage.Width * scale);
+                        int ih = (int)(ItemImage.Height * scale);
+                        sg.DrawImage(ItemImage, (Width - iw) / 2, (Height - ih) / 2, iw, ih);
+                    }
+                }
                 using (GraphicsPath p = Theme.Rounded(r, 10))
                 {
                     g.SetClip(p);
-                    float scale = Math.Max((float)Width / ItemImage.Width, (float)Height / ItemImage.Height);
-                    int iw = (int)(ItemImage.Width * scale);
-                    int ih = (int)(ItemImage.Height * scale);
-                    g.DrawImage(ItemImage, (Width - iw) / 2, (Height - ih) / 2, iw, ih);
+                    g.DrawImageUnscaled(scaledCache, 0, 0);
                     g.ResetClip();
                 }
                 Theme.StrokeRounded(g, r, 10, Color.FromArgb(90, Theme.Accent), 1.5f);
