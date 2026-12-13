@@ -1,7 +1,7 @@
 {
-    "version":  "1.4.0",
-    "downloadUrl":  "https://github.com/Offzinz/miaufame/releases/download/v1.4.0/MiauFrame.exe",
-    "sha256":  "f98c8312e34911146f0b46ce4dd425184927f97129ff76f0b8546184ba55f6f2",
+    "version":  "1.5.0",
+    "downloadUrl":  "https://github.com/Offzinz/miaufame/releases/download/v1.5.0/MiauFrame.exe",
+    "sha256":  "3972a74e3fd42468e107535651f2ac63f70594290dbfa49db89f57cbd5934cf2",
     "dataUrl":  "https://raw.githubusercontent.com/Offzinz/miaufame/main/builds.json",
-    "notes":  "MiauFrame v1.4.0"
+    "notes":  "MiauFrame v1.5.0"
 }
