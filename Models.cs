@@ -49,6 +49,8 @@ namespace WarframeBuildForge
         public string howToUse { get; set; }
         public List<string> rivenPriority { get; set; }
         public string rivenNote { get; set; }
+        public string dps { get; set; }
+        public double disposition { get; set; }
 
         // runtime (não vem do JSON da comunidade)
         [NonSerialized]

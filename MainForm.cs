@@ -1015,7 +1015,7 @@ namespace WarframeBuildForge
         int FillOverview(BuildDef b, int W, int y)
         {
             int leftW = 340;
-            Panel box = SectionBox(0, y, leftW, 190);
+            Panel box = SectionBox(0, y, leftW, 218);
             RichLabel(box, "PERFORMANCE ESTIMADA", 16, 12, leftW - 32, 20, 9, FontStyle.Bold, Theme.Faint);
             string[] names = new string[] { "Dano", "Sobrevivência", "Utilidade", "Vel. de Farm" };
             Color[] cols = new Color[] { Theme.Danger, Theme.Accent, Theme.Blue, Theme.Amber };
@@ -1029,15 +1029,22 @@ namespace WarframeBuildForge
                 sb.Size = new Size(leftW - 32, 22);
                 box.Controls.Add(sb);
             }
+            if (!string.IsNullOrEmpty(b.dps))
+            {
+                string dpsTxt = "DPS base (sem mods): " + b.dps;
+                if (b.disposition > 0) dpsTxt += "  •  Riven " + b.disposition.ToString("0.#", CultureInfo.InvariantCulture).Replace(".", ",") + "/5";
+                RichLabel(box, dpsTxt, 16, 176, leftW - 32, 20, 10, FontStyle.Bold, Theme.Accent);
+                RichLabel(box, "Dano = DPS real dos dados do jogo (percentil na categoria).", 16, 196, leftW - 32, 16, 8.5f, FontStyle.Regular, Theme.Faint);
+            }
 
-            Panel box2 = SectionBox(leftW + 14, y, W - leftW - 14, 190);
+            Panel box2 = SectionBox(leftW + 14, y, W - leftW - 14, 218);
             RichLabel(box2, "RESUMO", 16, 12, 200, 20, 9, FontStyle.Bold, Theme.Faint);
             RichLabel(box2, b.synergy ?? "", 16, 38, W - leftW - 46, 80, 10, FontStyle.Regular, Theme.Text);
             RichLabel(box2, "Casa com:  " + (b.pairsWith ?? "—"), 16, 126, W - leftW - 46, 34, 9.5f, FontStyle.Bold, Theme.Accent);
             string tags = b.tags != null ? string.Join("  •  ", b.tags.ToArray()) : "";
             RichLabel(box2, tags, 16, 160, W - leftW - 46, 20, 9, FontStyle.Regular, Theme.Dim);
 
-            int y2 = y + 204;
+            int y2 = y + 232;
             Panel box3 = SectionBox(0, y2, W, 86);
             RichLabel(box3, "FARM DO ITEM (RESUMO)", 16, 10, 300, 18, 9, FontStyle.Bold, Theme.Faint);
             RichLabel(box3, b.itemFarm ?? "Consulte a aba \"Como farmar\" para o passo a passo item a item.", 16, 32, W - 32, 46, 10, FontStyle.Regular, Theme.Text);

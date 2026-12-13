@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.7.0 — 2026-12-13
+- DPS real calculado dos dados do jogo (WFCD): barra de Dano vira percentil logarítmico por categoria e a Visão geral mostra o DPS base (sem mods) + disposição do riven (1–5)
+- Curadoria das armas do meta: builds específicas (mods, exilus, arcane, rotação) para Felarx, Torid, Burston Prime, Acceltra Prime, Kuva Zarr, Dual Toxocyst, Ocucor, Epitaph Prime, Harmony, Sibear, Glaive Prime, Redeemer Prime, Stropha, Praedos e Gram Prime
+
 ## v1.6.0 — 2026-12-13
 - Preferências lembradas entre aberturas: modo lista/grade, filtro de tier, Steel Path/Incarnon, ordenação e tamanho/maximização da janela
 - Construtor com calculadora de custo (some os drenos de mods+Aura+Exilus, mostra limite 30/60 com Forma e avisa quando estoura)

@@ -268,6 +268,7 @@ function TierForma([string]$tier){ switch($tier){ "S"{4} "A"{3} "B"{3} default{2
 
 # ---------- mescla itens novos do catalogo WFCD (auto-atualizacao de conteudo) ----------
 # Se o download falhar (offline), seguem apenas as listas embutidas acima.
+$wfcdStats = @{}
 try {
     $wfcdTmp = Join-Path $env:TEMP "wbf_wfcd_gen"
     New-Item -ItemType Directory -Force $wfcdTmp | Out-Null
@@ -277,9 +278,22 @@ try {
         $file = Join-Path $wfcdTmp "$($pair[0]).json"
         & curl.exe -s -o $file "https://raw.githubusercontent.com/WFCD/warframe-items/master/data/json/$($pair[0]).json"
         if (Test-Path $file) {
-            $names = (Get-Content $file -Raw -Encoding UTF8 | ConvertFrom-Json) | ForEach-Object { $_.name } | Where-Object { $_ -and $excludeGeneric -notcontains $_ }
+            $catItems = Get-Content $file -Raw -Encoding UTF8 | ConvertFrom-Json
+            $names = $catItems | ForEach-Object { $_.name } | Where-Object { $_ -and $excludeGeneric -notcontains $_ }
             $current = (Get-Variable $pair[1] -ValueOnly)
             Set-Variable $pair[1] (@($current) + @($names) | Select-Object -Unique)
+            foreach ($wi in $catItems) {
+                if (-not $wi.name) { continue }
+                $tot = 0.0; if ($wi.totalDamage) { $tot = [double]$wi.totalDamage }
+                $spd = 0.0
+                if ($wi.attacks -and $wi.attacks[0] -and $wi.attacks[0].speed) { $spd = [double]$wi.attacks[0].speed }
+                elseif ($wi.fireRate) { $spd = [double]$wi.fireRate }
+                $cc = 0.0; if ($wi.criticalChance) { $cc = [double]$wi.criticalChance }
+                $cm = 1.0; if ($wi.criticalMultiplier) { $cm = [double]$wi.criticalMultiplier }
+                $dpsVal = $tot * $spd * (1 + $cc * ($cm - 1))
+                $disp = 0.0; if ($wi.disposition) { $disp = [double]$wi.disposition }
+                if ($dpsVal -gt 0) { $wfcdStats[$wi.name.ToLower()] = @{ dps = $dpsVal; disp = $disp } }
+            }
         }
     }
     $wfFile = Join-Path $wfcdTmp "Warframes.json"
@@ -359,6 +373,25 @@ $curatedRivenNote = @{
     "Dual Ichor" = "Negativa boa: -Impacto. Combo alto transforma tudo em Slash."
     "Hate" = "Negativa boa: -Impacto. Alcance+crítico = foice infinita."
     "Xoris" = "A explosão escala com crítico e status. Negativa boa: -Impacto."
+}
+
+# ---------- overrides curados (armas do meta com build especifica) ----------
+$weaponOverrides = @{
+    "Felarx" = @{ mods=@("primed_point_blank","hells_chamber","blaze","shell_shock","chilling_reload","accelerated_blast","malignant_force","heated_charge"); exilus="lethal_torment"; arcane="primary_merciless"; forma=4; name="Felarx — Incarnon Devoradora"; syn="A forma Incarnon da Felarx transforma a escopeta numa torrente de projéteis em cone. Shotgun mods completos + status mantêm os stacks Galvanized cheios e o Incarnon roendo qualquer grupo."; how="1) Encha a barra Incarnon com tiros normais em grupo.`n2) Ative a forma Incarnon e segure o gatilho no centro da sala.`n3) Headshots mantêm o Merciless stackado.`n4) Recarregue só entre salas." }
+    "Torid" = @{ mods=@("serration","galvanized_chamber","galvanized_aptitude","malignant_force","rime_rounds","thermite_rounds","hammer_shot","vigilante_armaments"); exilus="primed_shred"; arcane="primary_merciless"; forma=4; name="Torid — Incarnon de Nuvem Tóxica"; syn="O tiro principal do Torid Incarnon cria uma nuvem de toxina persistente que derrete grupos inteiros — status puro com Galvanized Aptitude."; how="1) Dispare um tiro carregado no centro do grupo.`n2) A nuvem aplica Toxin sozinha — troque de alvo com a secundária de crítico.`n3) Reaplique a nuvem quando ela dissipar.`n4) Use paredes para a nuvem cobrir corredores." }
+    "Burston Prime" = @{ mods=@("serration","galvanized_chamber","galvanized_aptitude","vital_sense","critical_delay","malignant_force","rime_rounds","hammer_shot"); exilus="vigilante_armaments"; arcane="primary_deadhead"; forma=4; name="Burston Prime — Incarnon de Rajadas"; syn="O Incarnon troca a rajada de 3 tiros por projéteis explosivos perfurantes. Crítico + Viral fazem o resto em Steel Path."; how="1) Encha a barra Incarnon batendo em inimigos.`n2) Ative e despeje rajadas no grupo.`n3) Headshots stackam o Deadhead.`n4) Volte à forma normal para recarregar stacks." }
+    "Acceltra Prime" = @{ mods=@("serration","galvanized_aptitude","malignant_force","thermite_rounds","rime_rounds","hammer_shot","vigilante_armaments","primed_shred"); exilus=""; arcane="primary_deadhead"; forma=4; name="Acceltra Prime — Chuva de Foguetes"; syn="Metralhadora de mini-foguetes com cadência absurda: status Viral+Heat em área com Galvanized Aptitude sempre cheio."; how="1) Segure o gatilho em grupos densos.`n2) Mantenha Viral aplicado (subsume ou secundária).`n3) Headshots alimentam o Deadhead.`n4) Recarregue em pausas curtas entre salas." }
+    "Kuva Zarr" = @{ mods=@("serration","split_chamber","vital_sense","point_strike","hammer_shot","malignant_force","thermite_rounds","vigilante_armaments"); exilus="primed_shred"; arcane="primary_deadhead"; forma=4; name="Kuva Zarr — Canhão Explosivo"; syn="O tiro principal explode em área e o tiro alternativo espalha fragmentos. Crítico + Viral/Heat derretem Steel Path em corredores."; how="1) Atire no centro de grupos em corredores.`n2) Use o tiro alternativo (canhão) em pontos de estrangulamento.`n3) Afaste-se da explosão — cuidado com dano próprio.`n4) Recarregue entre salas (Merciless/Deadhead ajudam)." }
+    "Dual Toxocyst" = @{ mods=@("hornet_strike","galvanized_diffusion","galvanized_shot","target_cracker","primed_pistol_gambit","lethal_torment","frostbite","heated_charge"); exilus="hammer_shot"; arcane="arcane_pistoleer"; forma=4; name="Dual Toxocyst — Incarnon Akimbo"; syn="A forma Incarnon vira um par de metralhadoras de toxina com cadência insana. Status + crítico com Pistoleer recarregando em headshot."; how="1) Encha a barra Incarnon com headshots.`n2) Ative e segure o gatilho mirando na cabeça.`n3) O Pistoleer recarrega parte das armas em headshot — não solte.`n4) Alterne com uma primária de status para reaplicar Viral." }
+    "Ocucor" = @{ mods=@("hornet_strike","galvanized_diffusion","galvanized_shot","target_cracker","primed_pistol_gambit","lethal_torment","heated_charge","convulsion"); exilus="hammer_shot"; arcane="arcane_pistoleer"; forma=4; name="Ocucor — Tentáculos Sentientes"; syn="Os tentáculos da Ocucor saltam entre inimigos e mantêm o DPS sozinhos. Crítico alto + dano de calor para derreter grupos."; how="1) Mire no inimigo mais duro do grupo.`n2) Os tentáculos fazem o resto — reposicione entre grupos.`n3) Headshots stackam Galvanized/Pistoleer.`n4) Em bosses, foque hitbox grande." }
+    "Epitaph Prime" = @{ mods=@("hornet_strike","galvanized_diffusion","galvanized_shot","pistol_pestilence","jolt","frostbite","lethal_torment","hammer_shot"); exilus=""; arcane="arcane_pistoleer"; forma=4; name="Epitaph Prime — Blast de Status"; syn="O disparo carregado explode aplicando Blast/Viral em área: a melhor 'arma de preparação' do jogo para deixar alvos macios pra sua arma principal."; how="1) Dispare carregado no centro do grupo.`n2) Troque para sua arma de crítico e finalize.`n3) Reaplique a cada grupo novo.`n4) Em bosses, 2-3 disparos carregados preparam o terreno." }
+    "Harmony" = @{ mods=@("sacrificial_pressure","organ_shatter","berserker_fury","blood_rush","weeping_wounds","condition_overload","primed_reach","volcanic_blaze"); exilus=""; arcane="melee_duplicate"; forma=4; name="Harmony — Incarnon Sônica"; syn="A forma Incarnon troca o combo por ondas destrutivas em cone frontal. Crítico + status com o alcance da Primed Reach cobrindo salas."; how="1) Encha a barra Incarnon com ataques leves.`n2) Ative e lance ondas no centro dos grupos.`n3) Mantenha o combo alto para Blood Rush/Weeping Wounds.`n4) Heavy Attacks finalizam alvos marcados." }
+    "Sibear" = @{ mods=@("primed_pressure_point","organ_shatter","condition_overload","volcanic_blaze","shocking_touch","fever_strike","primed_reach","berserker_fury"); exilus=""; arcane="arcane_fury"; forma=4; name="Sibear — Martelada Incarnon"; syn="Martelo pesado cuja forma Incarnon vira onda de choque em área. Status elemental completo + Condition Overload transformam cada martelada em explosão."; how="1) Ataques pesados em grupos para encher o Incarnon.`n2) Ative e martelhe o centro da sala.`n3) Status de 3 elementos mantém o Condition Overload no máximo.`n4) Heavy Attacks nos alvos pesados." }
+    "Glaive Prime" = @{ mods=@("primed_pressure_point","organ_shatter","condition_overload","volcanic_blaze","shocking_touch","drifting_contact","primed_reach","focus_energy"); exilus=""; arcane="melee_duplicate"; forma=4; name="Glaive Prime — Arremesso Pesado"; syn="Build clássica de arremesso: Heavy Attacks baratos (Focus Energy) soltando a glaive com Condition Overload e status elemental completo."; how="1) Arremesse com Heavy Attack no grupo.`n2) Detone chamando a glaive de volta (Heavy Attack de novo).`n3) Ricocheteie em paredes/corredores.`n4) Recolha e repita — o combo sobe a cada volta." }
+    "Redeemer Prime" = @{ mods=@("primed_pressure_point","organ_shatter","condition_overload","volcanic_blaze","shocking_touch","focus_energy","drifting_contact","fever_strike"); exilus=""; arcane="arcane_fury"; forma=4; name="Redeemer Prime — Heavy Attack"; syn="Gunblade de Heavy Attacks: cada tiro carrega junto com a lâmina. Focus Energy deixa o pesado barato e os status elemental fazem o Condition Overload explodir."; how="1) Segure Heavy Attack mirando no peito do grupo.`n2) O disparo+lamina aplicam todos os status de uma vez.`n3) Avance com ataques leves para manter o combo.`n4) Em corredores, o pesado limpa a sala inteira." }
+    "Stropha" = @{ mods=@("primed_pressure_point","organ_shatter","condition_overload","volcanic_blaze","shocking_touch","focus_energy","drifting_contact","fever_strike"); exilus=""; arcane="arcane_fury"; forma=4; name="Stropha — Heavy Attack"; syn="Gêmea pesada da Redeemer: Heavy Attacks com disparo elemental em área. Mesma receita de status completo + Condition Overload."; how="1) Heavy Attack no centro do grupo.`n2) Intercale leves para manter o combo.`n3) Aplique status antes de entrar no meio da sala.`n4) Finalize pesados com outro pesado." }
+    "Praedos" = @{ mods=@("sacrificial_pressure","organ_shatter","berserker_fury","weeping_wounds","condition_overload","primed_reach","volcanic_blaze","fever_strike"); exilus=""; arcane="melee_duplicate"; forma=4; name="Praedos — Incarnon de Status"; syn="A forma Incarnon do Praedos troca crítico por status massivo com dano em área a cada ataque. Weeping Wounds + Condition Overload fazem a festa."; how="1) Encha a barra Incarnon batendo sem parar.`n2) Ative e gire no meio do grupo.`n3) Mantenha o combo alto — status sobe com ele.`n4) Heavy Attacks nos alvos com todos os status aplicados." }
+    "Gram Prime" = @{ mods=@("sacrificial_pressure","true_steel","organ_shatter","berserker_fury","blood_rush","weeping_wounds","condition_overload","primed_reach"); exilus=""; arcane="melee_duplicate"; forma=4; name="Gram Prime — Crítica Pesada"; syn="Espadão de crítico alto com alcance enorme. Blood Rush + Berserker transformam cada giro num moinho de Slash."; how="1) Mantenha o combo alto sem deixar zerar.`n2) Berserker acelera tudo com críticos.`n3) Heavy Attacks finalizam alvos com status.`n4) Use o alcance para bater de longe e tomar menos dano." }
 }
 
 # ---------- montagem final ----------
@@ -445,21 +478,70 @@ foreach($cat in @("Primary","Secondary","Melee")){
             "Secondary" { "1) Aplique status com esta arma ou outra de feixe.`n2) Headshots stackam o Arcane Pistoleer.`n3) Alterne com sua primária de crítico p/ finalizar.`n4) Em bosses, foque a hitbox grande." }
             default { "1) Mantenha o combo alto batendo sem parar.`n2) Blood Rush/Weeping Wounds sobem com o combo.`n3) Heavy Attacks finalizam alvos com status aplicado.`n4) Não deixe o combo zerar." }
         }
+        $useMods = $tpl.mods; $useExilus = $tpl.exilus; $useArcane = $tpl.arcane; $useForma = (TierForma $tier)
+        $useSyn = $syn; $useHow = $howSteps; $useName = "$wname — $($tpl.label)"
+        $useRiven = @($rivenLines[$tpl.label]); $useRivenNote = $rivenNotes[$tpl.label]
+        if ($curatedRiven.ContainsKey($wname)) { $useRiven = @($curatedRiven[$wname]); $useRivenNote = $curatedRivenNote[$wname] }
+        $ovr = $weaponOverrides[$wname]
+        if ($ovr) {
+            if ($ovr.mods) { $useMods = $ovr.mods }
+            if ($ovr.ContainsKey("exilus")) { $useExilus = $ovr.exilus }
+            if ($ovr.arcane) { $useArcane = $ovr.arcane }
+            if ($ovr.forma) { $useForma = $ovr.forma }
+            if ($ovr.syn) { $useSyn = $ovr.syn }
+            if ($ovr.how) { $useHow = $ovr.how }
+            if ($ovr.name) { $useName = $ovr.name }
+        }
         $b = [pscustomobject][ordered]@{
-            id = "w-" + (Slug $wname) + "-" + (Slug $cat); name = "$wname — $($tpl.label)"; item = $wname; category = $cat; tier = $tier
+            id = "w-" + (Slug $wname) + "-" + (Slug $cat); name = $useName; item = $wname; category = $cat; tier = $tier
             variant = $variant; group = (WeaponGroup $wname); pairsWith = "Dante / Revenant (suporte) e armas de status Viral"; pairBuilds = @()
-            itemFarm = (WeaponFarm $wname); aura = ""; exilus = $tpl.exilus; arcanes = @($tpl.arcane); forma = (TierForma $tier)
-            mods = @($tpl.mods); stats = @(TierStats $tier $cat); tags = @($tpl.label, $catPt, "Tier $tier")
-            synergy = $syn; howToUse = $howSteps
-            rivenPriority = @($rivenLines[$tpl.label]); rivenNote = $rivenNotes[$tpl.label]
+            itemFarm = (WeaponFarm $wname); aura = ""; exilus = $useExilus; arcanes = @($useArcane); forma = $useForma
+            mods = @($useMods); stats = @(TierStats $tier $cat); tags = @($tpl.label, $catPt, "Tier $tier")
+            synergy = $useSyn; howToUse = $useHow
+            rivenPriority = @($useRiven); rivenNote = $useRivenNote
         }
         [void](AddBuild $b)
     }
 }
 
+# DPS real (base, sem mods) + disposicao do riven, a partir do WFCD
+function FmtDps([double]$v) {
+    $inv = [Globalization.CultureInfo]::InvariantCulture
+    if ($v -ge 1000) { return (($v / 1000).ToString("0.#", $inv) -replace '\.', ',') + "K" }
+    return ([Math]::Round($v)).ToString()
+}
+$catLogRange = @{}
+foreach ($catName in @("Primary","Secondary","Melee")) {
+    $vals = @()
+    foreach ($bb in $builds) {
+        if ($bb.category -eq $catName -and $wfcdStats.ContainsKey($bb.item.ToLower())) { $vals += [Math]::Log10($wfcdStats[$bb.item.ToLower()].dps) }
+    }
+    if ($vals.Count -gt 1) {
+        $sorted = $vals | Sort-Object
+        $lo = $sorted[[Math]::Max(0, [int]($sorted.Count * 0.02))]
+        $hi = $sorted[[Math]::Min($sorted.Count - 1, [int]($sorted.Count * 0.98))]
+        $catLogRange[$catName] = @{ min = $lo; max = $hi }
+    }
+}
+foreach ($b in $builds) {
+    if ($b.category -eq "Warframe") { continue }
+    $st = $wfcdStats[$b.item.ToLower()]
+    if (-not $st) { continue }
+    $b | Add-Member -NotePropertyName dps -NotePropertyValue (FmtDps $st.dps) -Force
+    $b | Add-Member -NotePropertyName disposition -NotePropertyValue ([double]$st.disp) -Force
+    $range = $catLogRange[$b.category]
+    if ($range -and $b.stats -and $b.stats.Count -ge 4) {
+        $span = [Math]::Max(0.001, $range.max - $range.min)
+        $score = 30 + [int](70 * (([Math]::Log10($st.dps) - $range.min) / $span))
+        if ($score -gt 100) { $score = 100 }
+        if ($score -lt 30) { $score = 30 }
+        $b.stats[0] = $score
+    }
+}
+
 $db = [ordered]@{
-    version = "1.2.0"
-    dbVersion = 20261214
+    version = "1.3.0"
+    dbVersion = 20261215
     updatedAt = "2026-12-13"
     gameNote = "Base completa v1.1: todos os Warframes (base + Prime) e todas as armas por categoria. Builds Tier S/A são as curadas/meta; as demais são montagens organizadas por classe — ajuste elemental ao seu estilo. Buffs/nerfs da DE podem mudar o tier."
     mods = $mods
