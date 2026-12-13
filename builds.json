@@ -15315,6 +15315,49 @@
                        "howToUse":  "1) Aplique Viral (subsume ou secundária de status) nos alvos resistentes.\n2) Segure rajadas/flecha carregada p/ stackar Galvanized e o arcane.\n3) Mire em pontos fracos p/ críticos e headshots.\n4) Recarregue em pausas entre grupos."
                    },
                    {
+                       "id":  "w-Sirocco-Primary",
+                       "name":  "Sirocco — Crítica Galvanized",
+                       "item":  "Sirocco",
+                       "category":  "Primary",
+                       "tier":  "B",
+                       "variant":  "Montagem base",
+                       "group":  "Sirocco",
+                       "pairsWith":  "Dante / Revenant (suporte) e armas de status Viral",
+                       "pairBuilds":  [
+
+                                      ],
+                       "itemFarm":  "Blueprint no Mercado/Dojo/pesquisa conforme a arma; a tela do item no jogo mostra as fontes exatas.",
+                       "aura":  "",
+                       "exilus":  "vigilante_armaments",
+                       "arcanes":  [
+                                       "primary_deadhead"
+                                   ],
+                       "forma":  3,
+                       "mods":  [
+                                    "galvanized_chamber",
+                                    "galvanized_aptitude",
+                                    "serration",
+                                    "vital_sense",
+                                    "point_strike",
+                                    "critical_delay",
+                                    "hunter_munitions",
+                                    "hammer_shot"
+                                ],
+                       "stats":  [
+                                     80,
+                                     25,
+                                     58,
+                                     50
+                                 ],
+                       "tags":  [
+                                    "Crítica Galvanized",
+                                    "Primária",
+                                    "Tier B"
+                                ],
+                       "synergy":  "Montagem organizada por classe (Crítica Galvanized) para a Primária Sirocco. Casa com Warframes de suporte/buff (Dante, Revenant) e com status Viral aplicado por outra arma quando o template é de crítico. Ajuste os elementos duais à sua facção.",
+                       "howToUse":  "1) Aplique Viral (subsume ou secundária de status) nos alvos resistentes.\n2) Segure rajadas/flecha carregada p/ stackar Galvanized e o arcane.\n3) Mire em pontos fracos p/ críticos e headshots.\n4) Recarregue em pausas entre grupos."
+                   },
+                   {
                        "id":  "w-Acrid-Secondary",
                        "name":  "Acrid — Pistola de Status",
                        "item":  "Acrid",
